@@ -1,0 +1,29 @@
+# Blueprint de Render para Gestorix (Web Docker + PostgreSQL administrado)
+services:
+  - type: web
+    name: gestorix-web
+    runtime: docker
+    plan: free
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: gestorix-db
+          property: connectionString
+      - key: APP_URL
+        value: https://gestorix-web.onrender.com
+      - key: SMTP_HOST
+        value: ""
+      - key: SMTP_PORT
+        value: "465"
+      - key: SMTP_USER
+        value: ""
+      - key: SMTP_PASSWORD
+        value: ""
+      - key: SMTP_FROM_NAME
+        value: Gestorix
+
+databases:
+  - name: gestorix-db
+    plan: free
+    databaseName: gestorix
+    user: gestorix

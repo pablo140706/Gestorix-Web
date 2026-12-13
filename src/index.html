@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Cada vista tiene su dirección (/maestro/<nombre>, /historial…; rutas.js) y
+       Apache las sirve todas con este archivo. Sin <base> el navegador buscaría
+       styles.css y api/ colgando de /maestro/, y no existen ahí. -->
+  <base href="/">
+  <!-- Las fichas de los maestros son enlazables, pero no salen en buscadores
+       (usuario, 2026-11-26). También está robots.txt. -->
+  <meta name="robots" content="noindex, nofollow">
+  <title>Gestorix — avance, maestros y horario de ESCOM</title>
+  <meta name="description" content="Gestorix: lleva tu avance del plan de estudios de ESCOM-IPN, consulta las calificaciones de los maestros y arma tu horario de reinscripción sin choques. Sistemas Computacionales, Inteligencia Artificial y Ciencia de Datos.">
+  <meta name="theme-color" content="#f3f4fb" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#11131f" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Avance ESCOM — plan, maestros y horario">
+  <meta property="og:description" content="Tu avance del plan, las calificaciones de los maestros y tu horario de reinscripción sin choques. ISC, IA y Ciencia de Datos.">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icono-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="tema-inicial.js"></script>
+</head>
+<body>
+
+  <!-- ===== PORTADA (la primera vez, y cuando pulsas "Inicio") ===== -->
+  <section class="portada" id="portada" hidden>
+    <div class="pt-wrap">
+      <header class="pt-hero">
+        <div class="eyebrow">ESCOM · Instituto Politécnico Nacional</div>
+        <h1 class="pt-h1">Tu carrera completa,<br>en una sola página.</h1>
+        <p class="pt-lead">
+          El plan de estudios, quién da cada materia y qué tal califica, cuántos lugares
+          quedan en cada grupo y un horario que se arma solo sin choques. Úsala sin cuenta
+          (todo se queda en tu navegador) o crea una para guardar tu avance y verlo desde donde sea.
+        </p>
+        <div class="pt-stats" id="ptStats"></div>
+      </header>
+
+      <h2 class="pt-h2">Elige tu carrera</h2>
+      <div class="pt-carreras" id="ptCarreras"></div>
+
+      <h2 class="pt-h2">Qué puedes hacer</h2>
+      <div class="pt-feats">
+        <article class="pt-feat">
+          <span class="pt-ico" aria-hidden="true">📊</span>
+          <h3>Llevar tu avance</h3>
+          <p>Captura tu calificación y la app deduce el estado: aprobada, reprobada,
+             en recurse o bloqueada sin tercer intento. Los créditos se cuentan solos.</p>
+        </article>
+        <article class="pt-feat">
+          <span class="pt-ico" aria-hidden="true">⭐</span>
+          <h3>Ver cómo califica cada maestro</h3>
+          <p>Calidad, cuántos lo recomiendan y qué tan pesado es, con su horario completo
+             y el enlace a la fuente. Compara lado a lado a los de una misma materia.</p>
+        </article>
+        <article class="pt-feat">
+          <span class="pt-ico" aria-hidden="true">🗓️</span>
+          <h3>Armar tu horario</h3>
+          <p>Arrastra materias a la rejilla o deja que el modo automático te lo cuadre
+             dentro de tu horario, sin huecos y respetando tu carga académica.</p>
+        </article>
+        <article class="pt-feat">
+          <span class="pt-ico" aria-hidden="true">🎯</span>
+          <h3>Planear tus optativas</h3>
+          <p>Las 14 especializaciones de ISC como rutas de 6.º a 7.º semestre, y el
+             catálogo completo en IA y Ciencia de Datos.</p>
+        </article>
+      </div>
+
+      <div class="pt-cta">
+        <button class="btn-primary pt-entrar" id="ptEntrar">Entrar</button>
+        <span class="pt-cta-hint">Pulsa <kbd>/</kbd> en cualquier momento para buscar una materia o un maestro.</span>
+      </div>
+
+      <p class="pt-pie" id="ptPie"></p>
+    </div>
+  </section>
+
+  <div class="wrap" id="app">
+
+    <header class="hero">
+      <div class="herotop">
+        <div class="eyebrow">Avance académico · <span id="carreraEyebrow">ISC</span></div>
+        <div class="heroacc">
+          <button class="iconbtn" id="buscarBtn" title="Buscar (/)" aria-label="Buscar">🔍</button>
+          <button class="iconbtn" id="temaBtn" title="Cambiar tema" aria-label="Cambiar tema"></button>
+          <button class="iconbtn" id="inicioBtn" title="Ir a la portada" aria-label="Ir a la portada">🏠</button>
+          <button class="btn cuenta-btn" id="cuentaBtn" title="Entrar o crear cuenta">Entrar</button>
+          <label class="carrerapick">
+            <span>Carrera</span>
+            <select id="carreraSel" aria-label="Carrera">
+              <option value="ISC">ISC · Sistemas Computacionales</option>
+              <option value="IA">IA · Inteligencia Artificial</option>
+              <option value="LCD">LCD · Ciencia de Datos</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <h1>Mi mapa de la carrera</h1>
+    </header>
+
+    <div class="calfranja" id="calFranja" hidden></div>
+
+    <!-- ===== NAVEGACIÓN POR PESTAÑAS ===== -->
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-tab="plan">Mi avance</button>
+      <button class="tab" data-tab="maestros">Maestros</button>
+      <button class="tab" data-tab="horario">Generar horario</button>
+      <button class="tab" data-tab="optativas">Optativas</button>
+      <button class="tab" data-tab="historial">Historial</button>
+      <button class="tab" data-tab="calendario">Calendario</button>
+      <button class="tab" data-tab="admin" id="tabAdmin" hidden>🛡️ Admin</button>
+    </nav>
+
+    <!-- ===== PESTAÑA: ADMIN (solo moderadores y admin; la llena admin.js) ===== -->
+    <section class="tabpane" id="pane-admin"></section>
+
+    <!-- ===== PESTAÑA: AVANCE ===== -->
+    <section class="tabpane active" id="pane-plan">
+
+      <div class="meterwrap">
+        <div class="meterhead">
+          <div class="metricbox">
+            <div class="big"><span id="creditosOk">0</span><small>de <span id="totalCred">387</span> créditos</small></div>
+            <div class="meterlabel">Créditos aprobados</div>
+          </div>
+          <div class="metricbox">
+            <div class="big alt"><span id="promedio">—</span></div>
+            <div class="meterlabel">Promedio general</div>
+            <div class="meternota" id="promedioNota"></div>
+          </div>
+          <div class="metricbox">
+            <div class="pct"><span id="pctOk">0</span>%</div>
+            <div class="meterlabel">Avance total</div>
+          </div>
+        </div>
+        <div class="ribbon" id="ribbon" aria-hidden="true"></div>
+        <div class="ribbonkey">Avance basado en materias aprobadas.</div>
+        <div class="fechas" id="fechas"></div>
+      </div>
+
+      <div class="aviso-escolar" id="avisoEscolar" hidden></div>
+
+      <div class="chips" id="chips"></div>
+
+      <div class="toolbar">
+        <input class="search" id="search" type="text" placeholder="Buscar materia…" aria-label="Buscar materia">
+        <button class="btn" id="backupBtn">Guardar respaldo</button>
+        <button class="btn" id="restoreBtn">Cargar respaldo</button>
+        <button class="btn" id="resetBtn">Reiniciar</button>
+        <input type="file" id="fileInput" accept="application/json" hidden>
+      </div>
+
+      <main id="plan"></main>
+
+      <footer>
+        <span class="savehint"><span class="blip"></span><span id="saveState">Tu avance se guarda solo en este dispositivo.</span></span><br>
+        En las materias <b>pendientes</b> pulsa <b>Maestros</b> para ver quién la imparte y agregarlo a tu horario. En las aprobadas/reprobadas escribe tu calificación.
+      </footer>
+    </section>
+
+    <!-- ===== PESTAÑA: MAESTROS ===== -->
+    <section class="tabpane" id="pane-maestros">
+      <div class="pane-head">
+        <h2 class="pane-title">Maestros</h2>
+        <p class="pane-sub"><b id="profCount">0</b> <span id="profCountTxt">maestros en total</span>. Calificaciones de MisProfesores.</p>
+        <div class="profs-toolbar">
+          <input class="search" id="searchProf" type="text" placeholder="Buscar maestro o materia…" aria-label="Buscar maestro">
+          <div class="turno-filter" id="turnoFilter" role="group" aria-label="Filtrar por turno">
+            <button class="turno-btn active" data-turno="ambos">Ambos</button>
+            <button class="turno-btn" data-turno="M">☀️ Matutino</button>
+            <button class="turno-btn" data-turno="V">🌙 Vespertino</button>
+          </div>
+          <label class="sort-wrap">Materias:
+            <select id="matsProf" aria-label="Qué materias mostrar">
+              <option value="todas">Todas</option>
+              <option value="imparte">Solo las que imparte este periodo</option>
+              <option value="yano">Solo las que ya no imparte</option>
+            </select>
+          </label>
+          <label class="sort-wrap">Ordenar por:
+            <select id="sortProf">
+              <optgroup label="Maestro">
+                <option value="name|asc">Nombre A→Z</option>
+                <option value="name|desc">Nombre Z→A</option>
+              </optgroup>
+              <optgroup label="Calidad">
+                <option value="calidad|desc">Calidad — Mayor a menor</option>
+                <option value="calidad|asc">Calidad — Menor a mayor</option>
+              </optgroup>
+              <optgroup label="Lo recomiendan">
+                <option value="recomiendan|desc">Recomiendan — Mayor a menor</option>
+                <option value="recomiendan|asc">Recomiendan — Menor a mayor</option>
+              </optgroup>
+              <optgroup label="Dificultad">
+                <option value="dificultad|asc">Dificultad — Menor a mayor</option>
+                <option value="dificultad|desc">Dificultad — Mayor a menor</option>
+              </optgroup>
+              <optgroup label="Materias que imparte">
+                <option value="imparte|desc">Imparte más materias</option>
+                <option value="imparte|asc">Imparte menos materias</option>
+                <option value="yano|desc">Más materias que ya no da</option>
+              </optgroup>
+              <optgroup label="Otros criterios">
+                <option value="grupo|asc">Grupo A→Z</option>
+                <option value="semestre|asc">Semestre 1→8</option>
+                <option value="semestre|desc">Semestre 8→1</option>
+                <option value="materia|asc">Materia A→Z</option>
+              </optgroup>
+            </select>
+          </label>
+        </div>
+        <p class="mats-leyenda">
+          <span class="mtag on">Imparte</span>
+          <span class="mtag off">Ya no <small>26/2</small></span>
+          Sale de los horarios de SAES: verde, la da este periodo; rojo, la dio antes
+          (con el último periodo en que la dio) y este periodo ya no.
+        </p>
+      </div>
+      <div class="table-wrap" id="profsListWrap">
+        <table class="profs-table" id="profsTable">
+          <thead id="profsHead"></thead>
+          <tbody id="profsBody"></tbody>
+        </table>
+      </div>
+      <div class="prof-detail" id="profDetail" hidden></div>
+    </section>
+
+    <!-- ===== PESTAÑA: GENERAR HORARIO ===== -->
+    <section class="tabpane" id="pane-horario">
+      <div class="pane-head">
+        <h2 class="pane-title">Generar horario</h2>
+        <p class="pane-sub">Agrega materias desde <b>Mi avance</b> (botón Maestros) o con el automático. La carga va en UA: hasta la media sin trámite, máximo 9.</p>
+      </div>
+
+      <div id="horarioAviso"></div>
+
+      <div id="credSummary"></div>
+
+      <!-- Automático en una sola barra (antes: pestañas Manual / Automático) -->
+      <div class="auto-bar">
+        <span class="auto-bar-tit">⚡ Automático</span>
+        <label>Turno
+          <select id="autoTurno">
+            <option value="M">☀️ Matutino</option>
+            <option value="V">🌙 Vespertino</option>
+            <option value="ambos">Ambos</option>
+          </select>
+        </label>
+        <label>De <input type="time" id="autoEntrada" value="07:00" step="1800"></label>
+        <label>a <input type="time" id="autoSalida" value="15:00" step="1800"></label>
+        <label>Máx. <input type="number" id="autoMax" min="1" max="9" value="7"></label>
+        <label class="auto-eq" title="Usar también grupos de la materia equivalente en otras carreras (IA, LCD o ISC)">
+          <input type="checkbox" id="autoEquiv"> Equivalencias</label>
+        <button id="autoGenBtn" class="btn-primary">Generar</button>
+        <button id="autoOtraBtn" class="btn" hidden title="Otra combinación igual de compacta">🎲 Otra</button>
+        <details class="auto-ayuda">
+          <summary title="¿Cómo funciona el automático?">?</summary>
+          <div>Completa lo que ya tienes: <b>conserva</b> tus materias (las que agregaste a mano y las que marques
+            con 📌 Mantener) y agrega las que te faltan, del semestre más bajo con pendientes hacia arriba, hasta tu
+            carga media. Las acomoda en tu horario de entrada y salida, <b>sin horas muertas</b> y al azar (no por
+            calidad del maestro). <b>🎲 Otra</b> baraja otra combinación; las que no mantengas se cambian.</div>
+        </details>
+      </div>
+      <div id="autoResult"></div>
+
+      <div class="horario-actions">
+        <button id="exportJpgBtn" class="btn">📷 Exportar JPG</button>
+        <button id="exportXlsxBtn" class="btn">📊 Exportar XLSX</button>
+        <button id="compartirBtn" class="btn">🔗 Compartir enlace</button>
+        <button id="clearHorarioBtn" class="btn-danger">🗑 Borrar todo el horario</button>
+      </div>
+
+      <div id="horarioTable"></div>
+
+      <div id="horarioList"></div>
+    </section>
+
+    <!-- ========== PESTAÑA 4 · OPTATIVAS ========== -->
+    <section class="tabpane" id="pane-optativas">
+      <h2 class="pane-title" id="optTitle">Optativas</h2>
+      <p class="pane-sub" id="optSub"></p>
+      <div id="rutasOpt"></div>
+    </section>
+
+    <!-- ========== PESTAÑA 6 · CALENDARIO ACADÉMICO ========== -->
+    <section class="tabpane" id="pane-calendario">
+      <div class="pane-head">
+        <h2 class="pane-title">Calendario académico</h2>
+        <p class="pane-sub" id="calSub"></p>
+      </div>
+      <div id="calAgenda" class="cal-agenda"></div>
+      <div id="calPeriodos" class="cal-periodos"></div>
+      <div id="calMeses" class="cal-meses"></div>
+      <div id="calLeyenda" class="cal-leyenda"></div>
+    </section>
+
+    <!-- ========== PESTAÑA 5 · HISTORIAL DE HORARIOS ========== -->
+    <section class="tabpane" id="pane-historial">
+      <div class="pane-head">
+        <h2 class="pane-title">Historial de horarios</h2>
+        <p class="pane-sub">Horarios oficiales de periodos pasados, por grupo. Solo lectura.</p>
+        <div class="hist-toolbar" id="histToolbar">
+          <label>Periodo
+            <select id="histPeriodo"></select>
+          </label>
+          <label>Grupo
+            <select id="histGrupo"></select>
+          </label>
+        </div>
+      </div>
+      <div id="histGrid"></div>
+    </section>
+
+  </div>
+
+  <!-- ===== BUSCADOR GLOBAL (tecla / o Ctrl+K) ===== -->
+  <div class="pal" id="pal" hidden>
+    <div class="pal-box" role="dialog" aria-modal="true" aria-label="Buscar">
+      <input class="pal-input" id="palInput" type="text" autocomplete="off" spellcheck="false"
+             placeholder="Busca una materia, un maestro o un grupo…" aria-label="Buscar">
+      <div class="pal-res" id="palRes"></div>
+      <div class="pal-pie">
+        <span><kbd>↑</kbd><kbd>↓</kbd> moverte</span>
+        <span><kbd>⏎</kbd> abrir</span>
+        <span><kbd>Esc</kbd> cerrar</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== COMPARADOR DE MAESTROS ===== -->
+  <div class="modal" id="cmp" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="cmpTit">
+      <header class="modal-head">
+        <h2 id="cmpTit">Comparar maestros</h2>
+        <button class="iconbtn" id="cmpCerrar" aria-label="Cerrar">✕</button>
+      </header>
+      <div class="modal-body" id="cmpBody"></div>
+    </div>
+  </div>
+
+  <!-- ===== MATERIA: propósito, temas y PDF del programa — la llena materia-ui.js ===== -->
+  <div class="modal" id="materia" hidden>
+    <div class="modal-box modal-md" role="dialog" aria-modal="true" aria-labelledby="materiaTit">
+      <header class="modal-head">
+        <h2 id="materiaTit">Materia</h2>
+        <button class="iconbtn" id="materiaCerrar" aria-label="Cerrar">✕</button>
+      </header>
+      <div class="modal-body" id="materiaBody"></div>
+    </div>
+  </div>
+
+  <!-- ===== AGENDA: un recordatorio — la llena agenda.js ===== -->
+  <div class="modal" id="agenda" hidden>
+    <div class="modal-box modal-sm" role="dialog" aria-modal="true" aria-labelledby="agendaTit">
+      <header class="modal-head">
+        <h2 id="agendaTit">Recordatorio</h2>
+        <button class="iconbtn" id="agendaCerrar" aria-label="Cerrar">✕</button>
+      </header>
+      <div class="modal-body" id="agendaBody"></div>
+    </div>
+  </div>
+
+  <!-- ===== ATAJOS DE TECLADO (tecla ?) ===== -->
+  <div class="modal" id="ayuda" hidden>
+    <div class="modal-box modal-sm" role="dialog" aria-modal="true" aria-labelledby="ayudaTit">
+      <header class="modal-head">
+        <h2 id="ayudaTit">Atajos de teclado</h2>
+        <button class="iconbtn" id="ayudaCerrar" aria-label="Cerrar">✕</button>
+      </header>
+      <div class="modal-body">
+        <dl class="atajos">
+          <dt><kbd>/</kbd> <span>o</span> <kbd>Ctrl</kbd>+<kbd>K</kbd></dt><dd>Buscar materia, maestro o grupo</dd>
+          <dt><kbd>1</kbd>…<kbd>6</kbd></dt><dd>Saltar a cada pestaña</dd>
+          <dt><kbd>T</kbd></dt><dd>Claro / oscuro</dd>
+          <dt><kbd>H</kbd></dt><dd>Volver a la portada</dd>
+          <dt><kbd>?</kbd></dt><dd>Esta ayuda</dd>
+          <dt><kbd>Esc</kbd></dt><dd>Cerrar lo que esté abierto</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== BIENVENIDA (nuevo ingreso u otro semestre) — la llena bienvenida.js ===== -->
+  <div class="modal" id="bienvenida" hidden>
+    <div class="modal-box modal-sm" role="dialog" aria-modal="true" aria-labelledby="bienvenidaTit">
+      <header class="modal-head">
+        <h2 id="bienvenidaTit">Bienvenido</h2>
+        <button class="iconbtn" id="bienvenidaCerrar" aria-label="Cerrar">✕</button>
+      </header>
+      <div class="modal-body" id="bienvenidaBody"></div>
+    </div>
+  </div>
+
+  <!-- ===== SITUACIÓN de una materia reprobada — la llena bienvenida.js ===== -->
+  <div class="modal" id="situacion" hidden>
+    <div class="modal-box modal-sm" role="dialog" aria-modal="true" aria-labelledby="situacionTit">
+      <header class="modal-head">
+        <h2 id="situacionTit">Materia reprobada</h2>
+        <button class="iconbtn" id="situacionCerrar" aria-label="Cerrar">✕</button>
+      </header>
+      <div class="modal-body" id="situacionBody"></div>
+    </div>
+  </div>
+
+  <!-- ===== CUENTA (entrar, crear cuenta, tu cuenta) — la llena cuenta.js ===== -->
+  <div class="modal" id="cuenta" hidden>
+    <div class="modal-box modal-sm" role="dialog" aria-modal="true" aria-labelledby="cuentaTit">
+      <header class="modal-head">
+        <h2 id="cuentaTit">Entrar</h2>
+        <button class="iconbtn" id="cuentaCerrar" aria-label="Cerrar">✕</button>
+      </header>
+      <div class="modal-body" id="cuentaBody"></div>
+    </div>
+  </div>
+
+  <!-- arranque.js pide los datos a la API (src/api/*.php) y después carga
+       los módulos de la app en orden (lazy.js, data.js, core.js… init.js). -->
+  <script src="arranque.js"></script>
+</body>
+</html>

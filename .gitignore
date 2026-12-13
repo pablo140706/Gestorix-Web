@@ -1,0 +1,21 @@
+# Contraseñas: nunca a git
+.env
+
+# Páginas de SAES con datos personales (boleta, nombre, calificaciones): nunca a git
+SAES.BROMA.html
+
+# Material de la expo (.env real, respaldos con correos de usuarios, video): nunca a git
+expo-laptop/
+
+# Respaldo de la base (correos de usuarios) y el .env real: nunca a git
+/gestorix-completo-*.sql
+/gestorix.sql
+/env-de-la-pc-*.txt
+/env.txt
+
+# HTML de SAES: pesaba 1 MB en un repo público y se vuelve a bajar de SAES.
+# Los datos que traía ya están en sql/11-ofertas-27-1.sql. Si lo pones en
+# data/<carrera>/ para correr el importador, no se sube.
+data/isc/*.html
+data/ia/*.html
+data/lcd/*.html
