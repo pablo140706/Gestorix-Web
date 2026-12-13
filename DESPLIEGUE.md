@@ -35,7 +35,8 @@ Esta carpeta contiene una copia limpia de **Gestorix**, sin `.env`, sin respaldo
    - En **Environment Variables** configura:
      - `DATABASE_URL` = la cadena de conexión de Neon
      - `APP_URL` = la URL pública de Render (ej. `https://gestorix-web.onrender.com`)
-     - Opcional para correos: `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER`, `SMTP_PASSWORD`.
+     - Opcional para correos reales desde Render Free (puerto 443 HTTPS con [Brevo](https://www.brevo.com)): `BREVO_API_KEY`, `SMTP_FROM` (tu correo verificado en Brevo) y `SMTP_FROM_NAME=Gestorix`.
+     - Opcional para SMTP en Docker local o Render de pago: `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER`, `SMTP_PASSWORD`.
    - *(Alternativa rápida de 30 días: usar `render.yaml` como Blueprint para crear Web + BD juntos en Render).*
 
 ## Probar localmente con Docker

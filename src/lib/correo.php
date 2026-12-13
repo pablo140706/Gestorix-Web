@@ -2,44 +2,128 @@
 // =====================================================================
 //  Envío de correos (verificación de cuenta y "olvidé mi contraseña").
 // =====================================================================
-//  Se mandan por SMTP con una cuenta de Gmail y una "contraseña de
-//  aplicación" (no la contraseña normal). Todo sale del .env:
+//  Soporta dos métodos:
+//    1. Brevo API HTTPS (recomendado para Render Free, puerto 443):
+//         BREVO_API_KEY=xkeysib-...
+//         SMTP_FROM=correo-verificado@gmail.com
+//         SMTP_FROM_NAME=Gestorix
+//    2. SMTP SSL tradicional (Docker local, puerto 465 con Gmail):
+//         SMTP_HOST=smtp.gmail.com      SMTP_PORT=465
+//         SMTP_USER=correo-del-sitio@gmail.com
+//         SMTP_PASSWORD=contraseña de aplicación (16 letras)
 //
-//      SMTP_HOST=smtp.gmail.com      SMTP_PORT=465
-//      SMTP_USER=correo-del-sitio@gmail.com
-//      SMTP_PASSWORD=la contraseña de aplicación (16 letras)
-//
-//  Si SMTP_HOST, SMTP_USER o SMTP_PASSWORD están vacíos, el correo NO se
-//  manda: su texto completo, con el enlace, sale en el log del contenedor
-//  (docker compose logs web). Si Gmail falla, también sale ahí, junto con
-//  el motivo, para que el admin pueda pasarle el enlace a mano.
-//
-//  Sin Composer ni librerías: SMTP son unas cuantas líneas de texto sobre
-//  una conexión cifrada (SSL, puerto 465).
+//  Si ninguno está configurado (o falla el envío), el correo NO rompe
+//  la app: su texto completo, con el enlace, sale en los logs del servidor.
 // =====================================================================
 
-function correoConfigurado(): bool
+function remitenteCorreo(): string
 {
-    return (getenv('SMTP_HOST') ?: '') !== '' && (getenv('SMTP_USER') ?: '') !== ''
+    return trim((string)(getenv('SMTP_FROM') ?: getenv('SMTP_USER') ?: ''));
+}
+
+function brevoConfigurado(): bool
+{
+    return trim((string)(getenv('BREVO_API_KEY') ?: '')) !== ''
+        && filter_var(remitenteCorreo(), FILTER_VALIDATE_EMAIL) !== false;
+}
+
+function smtpConfigurado(): bool
+{
+    return trim((string)(getenv('SMTP_HOST') ?: '')) !== ''
+        && trim((string)(getenv('SMTP_USER') ?: '')) !== ''
         && (getenv('SMTP_PASSWORD') ?: '') !== '';
 }
 
-// true si Gmail lo aceptó; false si salió solo en el log.
+function correoConfigurado(): bool
+{
+    return brevoConfigurado() || smtpConfigurado();
+}
+
+// true si el proveedor lo aceptó; false si salió solo en el log.
 function enviarCorreo(string $para, string $asunto, string $texto): bool
 {
     $listo = correoConfigurado();
     if ($listo) {
         try {
-            enviarPorSmtp($para, $asunto, $texto);
+            if (brevoConfigurado()) {
+                enviarPorBrevo($para, $asunto, $texto);
+            } else {
+                enviarPorSmtp($para, $asunto, $texto);
+            }
             return true;
         } catch (Throwable $e) {
             error_log('CORREO no enviado: ' . $e->getMessage());
         }
     }
     $sep = str_repeat('=', 60);
-    $nota = $listo ? 'falló el envío; ver arriba' : 'no se manda; falta configurar SMTP en el .env';
+    $nota = $listo ? 'falló el envío; ver arriba' : 'no se manda; falta configurar correo en variables de entorno';
     error_log("\n$sep\nCORREO ($nota)\nPara:   $para\nAsunto: $asunto\n\n$texto\n$sep");
     return false;
+}
+
+function enviarPorBrevo(string $para, string $asunto, string $texto): void
+{
+    if (preg_match('/[\r\n<>]/', $para) || !filter_var($para, FILTER_VALIDATE_EMAIL)) {
+        throw new RuntimeException('Destinatario inválido.');
+    }
+
+    $apiKey = trim((string)getenv('BREVO_API_KEY'));
+    $de     = remitenteCorreo();
+    $nombre = trim((string)(getenv('SMTP_FROM_NAME') ?: 'Gestorix'));
+    $payload = json_encode([
+        'sender'      => ['name' => $nombre, 'email' => $de],
+        'to'          => [['email' => $para]],
+        'subject'     => $asunto,
+        'textContent' => $texto,
+    ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+
+    $url = 'https://api.brevo.com/v3/smtp/email';
+    $headers = [
+        'Accept: application/json',
+        'Content-Type: application/json',
+        'api-key: ' . $apiKey,
+    ];
+
+    if (function_exists('curl_init')) {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_POST           => true,
+            CURLOPT_POSTFIELDS     => $payload,
+            CURLOPT_HTTPHEADER     => $headers,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 8,
+            CURLOPT_TIMEOUT        => 12,
+        ]);
+        $resp = curl_exec($ch);
+        $err  = curl_error($ch);
+        $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        if ($resp === false) {
+            throw new RuntimeException("Brevo curl error: $err");
+        }
+    } else {
+        $ctx = stream_context_create([
+            'http' => [
+                'method'        => 'POST',
+                'header'        => implode("\r\n", $headers),
+                'content'       => $payload,
+                'timeout'       => 12,
+                'ignore_errors' => true,
+            ],
+        ]);
+        $resp = @file_get_contents($url, false, $ctx);
+        $code = 0;
+        if (isset($http_response_header[0]) && preg_match('/\s(\d{3})\s/', $http_response_header[0], $m)) {
+            $code = (int)$m[1];
+        }
+        if ($resp === false) {
+            throw new RuntimeException('No se pudo conectar a la API de Brevo.');
+        }
+    }
+
+    if ($code < 200 || $code >= 300) {
+        throw new RuntimeException("Brevo HTTP $code: " . mb_substr(trim((string)$resp), 0, 300));
+    }
 }
 
 function enviarPorSmtp(string $para, string $asunto, string $texto): void
@@ -51,7 +135,7 @@ function enviarPorSmtp(string $para, string $asunto, string $texto): void
     $host   = getenv('SMTP_HOST');
     $puerto = (int)(getenv('SMTP_PORT') ?: 465);
     $usuario = getenv('SMTP_USER');
-    $de     = getenv('SMTP_FROM') ?: $usuario;
+    $de     = remitenteCorreo() ?: $usuario;
     $nombre = getenv('SMTP_FROM_NAME') ?: 'Gestorix';
 
     $s = @stream_socket_client("ssl://$host:$puerto", $errno, $errstr, 15);

@@ -11,6 +11,10 @@ services:
           property: connectionString
       - key: APP_URL
         value: https://gestorix-web.onrender.com
+      - key: BREVO_API_KEY
+        value: ""
+      - key: SMTP_FROM
+        value: ""
       - key: SMTP_HOST
         value: ""
       - key: SMTP_PORT
