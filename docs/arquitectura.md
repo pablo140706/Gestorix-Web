@@ -14,12 +14,12 @@ flowchart LR
     GHP["GitHub Pages<br/>(Versión estática HTML/CSS/JS/JSON<br/>sin cold start)"]
     RND["Contenedor Docker en Render<br/>Apache 2.4 + PHP 8.2 (PDO_PGSQL)<br/>Escucha en $PORT dinámico"]
     DB["PostgreSQL 17 en Neon<br/>(Red privada / SSL sslmode=require)<br/>Base: gestorix · 26 tablas + 1 vista"]
-    SMTP["Gmail SMTP (puerto 465 SSL)<br/>Verificación y recuperación"]
+    MAIL["Brevo API HTTPS (puerto 443)<br/>Verificación y recuperación"]
 
     U -->|"HTTPS (estático)"| GHP
     U -->|"HTTPS (app completa)"| DNS --> RND
     RND -->|"Consultas preparadas SQL<br/>vía DATABASE_URL (SSL)"| DB
-    RND -.->|"Envío opcional de enlaces"| SMTP
+    RND -.->|"Envío de enlaces (HTTPS 443)"| MAIL
 ```
 
 | Componente | Tecnología y versión | Dónde corre | Función y exposición |
