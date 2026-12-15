@@ -223,7 +223,7 @@ const PASOS_BV = {
       ${grupos.length
         ? `<div class="bv-grupos">${grupos.map(boton).join("")}</div>`
         : `<p class="drop-empty">No hay grupos de 1.er semestre cargados este periodo.</p>`}
-      <p class="bv-nota">Metemos a tu horario todas las materias de ese grupo, con sus profes y salones.
+      <p class="bv-nota">Borra cualquier otro grupo que tuvieras en tu horario y deja solo las materias de este grupo, con sus profes y salones.
         Luego puedes cambiar cualquiera en <b>Generar horario</b>.</p>
       <div class="bv-pie"><button class="linkbtn" type="button" data-ir="inicio">← Atrás</button>
         <button class="btn btn-primary" type="button" data-hacer="nuevo" disabled>Armar mi horario</button></div>`;
@@ -597,12 +597,14 @@ function hacerBienvenida(que) {
 
   if (que === "nuevo") {
     const g = bvBody.dataset.grupo;
-    const ya = state.horario.length;
-    if (ya && !confirm(`Ya tienes ${ya} materia${ya === 1 ? "" : "s"} en tu horario. ¿Reemplazar las de 1.er semestre por las de ${g}?`)) return;
+    const proyectosActivos = typeof proyectosEnCurso === "function" ? proyectosEnCurso() : [];
+    const ya = state.horario.length + proyectosActivos.length;
+    if (ya && !confirm(`Ya tienes ${ya} materia${ya === 1 ? "" : "s"} en tu horario. Al ser de nuevo ingreso se borrarán todos los grupos anteriores y quedará solo ${g}. ¿Continuar?`)) return;
     const n = armarHorarioDeGrupo(g);
-    save();
+    if (typeof trasCambioManual === "function") trasCambioManual();
+    else save();
     sincronizarFilas();
-    mostrarListo(`Listo: metimos <b>${n} materia${n === 1 ? "" : "s"}</b> de <b>${esc(g)}</b> a tu horario.`, "horario", "Ver mi horario");
+    mostrarListo(`Listo: borramos los grupos anteriores y dejamos <b>${n} materia${n === 1 ? "" : "s"}</b> de <b>${esc(g)}</b> en tu horario.`, "horario", "Ver mi horario");
     return;
   }
 
@@ -647,8 +649,8 @@ function mostrarListo(html, pestana, boton) {
     <div class="bv-pie"><button class="btn btn-primary" type="button" data-fin="${pestana}">${boton}</button></div>`;
 }
 
-// Mete al horario las materias de 1.er semestre del grupo, en lugar de las
-// que hubiera de ese semestre.
+// Deja en el horario únicamente las materias de 1.er semestre del grupo elegido,
+// borrando cualquier otro grupo/materia/proyecto que hubiera antes.
 function armarHorarioDeGrupo(g) {
   const items = [];
   PLAN[0].materias.forEach((_, i) => {
@@ -656,8 +658,10 @@ function armarHorarioDeGrupo(g) {
     const e = scheduleFor(0, i).find((x) => x.grupo === g);
     if (e) items.push(armarItemHorario(e, 0, i));
   });
-  const sids = new Set(items.map((x) => x.sid));
-  state.horario = state.horario.filter((h) => !sids.has(h.sid)).concat(items);
+  Object.values(state.subjects).forEach((r) => {
+    if (r && r.proy) delete r.proy;
+  });
+  state.horario = items;
   return items.length;
 }
 
