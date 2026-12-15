@@ -2,24 +2,43 @@
 //  PESTAÑA 2 · MAESTROS
 // ============================================================
 let profSort = { key: "name", dir: "asc" };
-let profTurno = "ambos";   // P16: ambos | M | V
-let profMats = "todas";    // qué materias enseñar: todas | imparte | yano
+let profTurno = "ambos";    // P16: ambos | M | V
+let profEstado = "todos";   // todos | activo | inactivo
+let profMateria = "";       // "" (todas) | norm(nombre de materia)
 
-// Las materias de un maestro se marcan verde o roja, y se puede filtrar y
-// ordenar por eso. Sale de la base (MATS_DE_PROF en core.js), no se edita:
-// verde = la da este periodo; rojo = la dio antes y este periodo ya no.
+// Las materias de un maestro se marcan verde (activo) o rojo (inactivo), y se
+// puede filtrar y ordenar por eso. Sale de la base (MATS_DE_PROF en core.js).
 function matTitulo(x) {
   return x.active
-    ? "La imparte este periodo"
-    : `Ya no la imparte: la dio por última vez en ${x.periodo || "un periodo pasado"}`;
+    ? "Activo este periodo"
+    : `Inactivo este periodo: último registro en ${x.periodo || "un periodo pasado"}`;
 }
 
-// Materias de un maestro visibles con el filtro actual
+// Materias de un maestro visibles con el filtro de estado actual
 function matsVisibles(name) {
   const mats = teacherMaterias(name);
-  if (profMats === "imparte") return mats.filter((x) => x.active);
-  if (profMats === "yano") return mats.filter((x) => !x.active);
+  if (profEstado === "activo") return mats.filter((x) => x.active);
+  if (profEstado === "inactivo") return mats.filter((x) => !x.active);
   return mats;
+}
+
+let matsPoblado = false;
+function poblarMateriasSelect() {
+  if (matsPoblado || !matsProfEl) return;
+  const unicas = new Map();
+  teachersActuales().forEach((t) => {
+    teacherMaterias(t.name).forEach((x) => {
+      const k = norm(x.mat);
+      if (k && !unicas.has(k)) unicas.set(k, titleCase(x.mat));
+    });
+  });
+  const opts = [...unicas.entries()]
+    .sort((a, b) => a[1].localeCompare(b[1], "es"))
+    .map(([k, lbl]) => `<option value="${esc(k)}">${esc(lbl)}</option>`)
+    .join("");
+  matsProfEl.innerHTML = `<option value="">Todas</option>${opts}`;
+  matsProfEl.value = profMateria;
+  matsPoblado = true;
 }
 const profsHead = document.getElementById("profsHead");
 const profsBody = document.getElementById("profsBody");
@@ -49,6 +68,7 @@ function renderProfsHead() {
 
 function renderProfs() {
   renderProfsHead();
+  poblarMateriasSelect();
   const q = searchProf.value.trim().toLowerCase();
 
   let rows = teachersActuales().map((t) => {
@@ -65,10 +85,12 @@ function renderProfs() {
     };
   });
 
-  // Con el filtro de materias puesto, un maestro sin ninguna que encaje no
-  // aporta nada: saldría como una fila vacía. Mejor no listarlo.
-  if (profMats === "imparte") rows = rows.filter((r) => r._imparte > 0);
-  if (profMats === "yano") rows = rows.filter((r) => r._yano > 0);
+  // Filtrar por estado (Activo / Inactivo) y por materia elegida en "Materias: Todas"
+  if (profEstado === "activo") rows = rows.filter((r) => r._imparte > 0);
+  if (profEstado === "inactivo") rows = rows.filter((r) => r._yano > 0);
+  if (profMateria) {
+    rows = rows.filter((r) => matsVisibles(r.name).some((x) => norm(x.mat) === profMateria));
+  }
 
   if (q) {
     rows = rows.filter((r) =>
@@ -85,9 +107,9 @@ function renderProfs() {
   const txt = document.getElementById("profCountTxt");
   if (txt) {
     txt.textContent =
-      profMats === "imparte" ? "maestros que dan clase este periodo"
-      : profMats === "yano" ? "maestros con materias que ya no imparten"
-      : q || profTurno !== "ambos" ? "maestros que encajan" : "maestros en total";
+      profEstado === "activo" ? "maestros activos este periodo"
+      : profEstado === "inactivo" ? "maestros con materias inactivas"
+      : q || profMateria || profTurno !== "ambos" ? "maestros que encajan" : "maestros en total";
   }
 
   const { key, dir } = profSort;
@@ -119,10 +141,10 @@ function renderProfs() {
   if (!rows.length) {
     // Decir por qué está vacío. "Solo las que ya no" sale vacío hasta que
     // marques tu primera materia en rojo, y eso hay que explicarlo.
-    const motivo = q || profTurno !== "ambos"
-      ? `Ningún maestro encaja con lo que buscaste.`
-      : profMats === "yano"
-      ? `Ningún maestro tiene materias que haya dejado de dar.`
+    const motivo = q || profMateria || profTurno !== "ambos"
+      ? `Ningún maestro encaja con los filtros seleccionados.`
+      : profEstado === "inactivo"
+      ? `Ningún maestro tiene materias inactivas.`
       : `No hay maestros para mostrar.`;
     profsBody.innerHTML = `<tr><td colspan="${PROF_COLS.length}">
         <div class="drop-empty big">${motivo}</div></td></tr>`;
@@ -148,9 +170,10 @@ function renderProfs() {
 // Celda de materias: etiquetas verde (la da este periodo) y roja (ya no; dice
 // el último periodo en que la dio). Solo informan: no se pueden cambiar.
 function matsCellHTML(name) {
-  const tags = matsVisibles(name).map((x) =>
-    `<span class="mtag ${x.active ? "on" : "off"}" title="${esc(matTitulo(x))}">${esc(titleCase(x.mat))}${x.active ? "" : ` <small>${esc(x.periodo || "")}</small>`}</span>`
-  ).join("");
+  const tags = matsVisibles(name).map((x) => {
+    const hl = profMateria && norm(x.mat) === profMateria ? " hl" : "";
+    return `<span class="mtag ${x.active ? "on" : "off"}${hl}" title="${esc(matTitulo(x))}">${esc(titleCase(x.mat))}${x.active ? "" : ` <small>${esc(x.periodo || "")}</small>`}</span>`;
+  }).join("");
   return `<div class="pmats">${tags}</div>`;
 }
 
@@ -191,7 +214,7 @@ sortProfEl.addEventListener("change", () => {
 
 const matsProfEl = document.getElementById("matsProf");
 matsProfEl?.addEventListener("change", () => {
-  profMats = matsProfEl.value;
+  profMateria = matsProfEl.value;
   renderProfs();
 });
 
@@ -448,6 +471,16 @@ document.getElementById("turnoFilter").addEventListener("click", (e) => {
   if (!btn) return;
   profTurno = btn.dataset.turno;
   document.querySelectorAll("#turnoFilter .turno-btn").forEach((b) =>
+    b.classList.toggle("active", b === btn));
+  renderProfs();
+});
+
+// Filtro por estado (Todos / Activo / Inactivo)
+document.getElementById("estadoFilter")?.addEventListener("click", (e) => {
+  const btn = e.target.closest(".turno-btn");
+  if (!btn) return;
+  profEstado = btn.dataset.estado;
+  document.querySelectorAll("#estadoFilter .turno-btn").forEach((b) =>
     b.classList.toggle("active", b === btn));
   renderProfs();
 });

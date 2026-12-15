@@ -179,11 +179,14 @@
             <button class="turno-btn" data-turno="M">☀️ Matutino</button>
             <button class="turno-btn" data-turno="V">🌙 Vespertino</button>
           </div>
+          <div class="turno-filter" id="estadoFilter" role="group" aria-label="Filtrar por estado">
+            <button class="turno-btn active" data-estado="todos">Todos</button>
+            <button class="turno-btn" data-estado="activo">✓ Activo</button>
+            <button class="turno-btn" data-estado="inactivo">Inactivo</button>
+          </div>
           <label class="sort-wrap">Materias:
-            <select id="matsProf" aria-label="Qué materias mostrar">
-              <option value="todas">Todas</option>
-              <option value="imparte">Solo las que imparte este periodo</option>
-              <option value="yano">Solo las que ya no imparte</option>
+            <select id="matsProf" aria-label="Filtrar por materia">
+              <option value="">Todas</option>
             </select>
           </label>
           <label class="sort-wrap">Ordenar por:
@@ -204,10 +207,10 @@
                 <option value="dificultad|asc">Dificultad — Menor a mayor</option>
                 <option value="dificultad|desc">Dificultad — Mayor a menor</option>
               </optgroup>
-              <optgroup label="Materias que imparte">
-                <option value="imparte|desc">Imparte más materias</option>
-                <option value="imparte|asc">Imparte menos materias</option>
-                <option value="yano|desc">Más materias que ya no da</option>
+              <optgroup label="Estado y materias">
+                <option value="imparte|desc">Más materias activas</option>
+                <option value="imparte|asc">Menos materias activas</option>
+                <option value="yano|desc">Más materias inactivas</option>
               </optgroup>
               <optgroup label="Otros criterios">
                 <option value="grupo|asc">Grupo A→Z</option>
@@ -219,10 +222,9 @@
           </label>
         </div>
         <p class="mats-leyenda">
-          <span class="mtag on">Imparte</span>
-          <span class="mtag off">Ya no <small>26/2</small></span>
-          Sale de los horarios de SAES: verde, la da este periodo; rojo, la dio antes
-          (con el último periodo en que la dio) y este periodo ya no.
+          <span class="mtag on">Activo</span>
+          <span class="mtag off">Inactivo <small>26/2</small></span>
+          Sale de los horarios de SAES: verde, activo este periodo; rojo, inactivo este periodo (con su último periodo).
         </p>
       </div>
       <div class="table-wrap" id="profsListWrap">
