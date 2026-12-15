@@ -70,6 +70,10 @@ function rutaDeMaestro(nombre) {
   return slug ? "/maestro/" + slug : null;
 }
 
+function hrefMaestro(nombre) {
+  return rutaDeMaestro(nombre) || "#";
+}
+
 // ---------- leer la dirección ----------
 // Devuelve { tab }, { maestro } o { desconocida }. No distingue mayúsculas ni
 // la diagonal final: /Historial/ y /historial son la misma vista, y la barra

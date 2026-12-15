@@ -200,7 +200,7 @@ function renderHorario() {
           <span class="hcard-cred">${fmt(h.cred)} cr</span>
           ${hasConflict ? `<span class="conflict-tag">⚠ Choque</span>` : ""}
         </div>
-        <div class="hcard-prof"><a href="#" class="prof-link" data-prof="${esc(h.maestro)}">${esc(h.maestro)}</a> · <span class="hcard-grupo">${esc(h.grupo || "")}${aula ? " · " + aula : ""}</span></div>
+        <div class="hcard-prof"><a href="${esc(profHref(h.maestro))}" class="prof-link" data-prof="${esc(h.maestro)}">${esc(h.maestro)}</a> · <span class="hcard-grupo">${esc(h.grupo || "")}${aula ? " · " + aula : ""}</span></div>
         ${h.sesiones && h.sesiones.length ? `<div class="hcard-ses">${esc(sesionesText(h.sesiones))}</div>` : ""}
         ${miniMetrics(m)}
         <div class="hcard-alts" id="halts-${idx}"></div>
@@ -230,7 +230,7 @@ function renderHorario() {
     </div>`).join("");
 
   horarioListEl.querySelectorAll(".prof-link").forEach((a) => {
-    a.onclick = (e) => { e.preventDefault(); showProfDetail(a.dataset.prof); };
+    a.onclick = (e) => { if (profClick(e)) showProfDetail(a.dataset.prof); };
   });
 }
 
@@ -341,6 +341,11 @@ document.body.appendChild(hmenuEl);
 function cerrarHmenu() { hmenuEl.hidden = true; }
 
 document.getElementById("horarioTable").addEventListener("click", (e) => {
+  const prof = e.target.closest(".prof-link");
+  if (prof) {
+    if (profClick(e, () => e.stopPropagation())) showProfDetail(prof.dataset.prof);
+    return;
+  }
   const cell = e.target.closest(".sched-cell[data-idx]");
   if (!cell) return;
   e.stopPropagation();
@@ -433,9 +438,13 @@ function renderHorarioTable() {
       } else {
         const renderCell = (h) => {
           const c = colorOf.get(h.sid);
+          const profLink = h.maestro
+            ? `<a href="${esc(profHref(h.maestro))}" class="prof-link sched-prof" data-prof="${esc(h.maestro)}" title="Ver ficha de ${esc(h.maestro)}">${esc(h.maestro)}</a>`
+            : "";
           // data-idx: al tocarla sale el menú Cambiar / Mantener / Quitar
           return `<div class="sched-cell" data-idx="${state.horario.indexOf(h)}" style="background:${c.bg};color:${c.fg};border-color:${c.bd}" title="${esc(h.materia)} · ${esc(h.maestro)} — toca para cambiar o quitar">
             <div class="sched-mat">${esc(shortMat(h.materia))}</div>
+            ${profLink}
             <div class="sched-meta">${esc(h.grupo || "")}${h.salon ? " · S." + esc(h.salon) : ""}</div>
             ${cupoBadge(h.grupo, h.matReal || h.materia)}
           </div>`;

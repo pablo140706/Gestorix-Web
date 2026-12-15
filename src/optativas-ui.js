@@ -118,7 +118,7 @@ function renderGruposExpandidos(clave, sem, titulo, ofertas, slotsSem) {
           return `
             <div class="opt-gcard">
               <div class="opt-gmain">
-                <div class="opt-gprof"><a href="#" class="prof-link" data-prof="${esc(e.profesor)}">${esc(e.profesor)}</a> ${turnoChip}</div>
+                <div class="opt-gprof"><a href="${esc(profHref(e.profesor))}" class="prof-link" data-prof="${esc(e.profesor)}">${esc(e.profesor)}</a> ${turnoChip}</div>
                 <div class="opt-gmeta">${esc(e.grupo)} · Ed. ${esc(e.edificio)} · Salón ${esc(e.salon)} ${cupoBadge(e.grupo, e.materia)}</div>
                 <div class="opt-gses">${esc(sesionesText(e.sesiones))}</div>
                 ${miniMetrics(m)}
@@ -372,8 +372,7 @@ if (rutasOptEl) {
   rutasOptEl.addEventListener("click", (e) => {
     const prof = e.target.closest(".prof-link");
     if (prof) {
-      e.preventDefault();
-      if (typeof showProfDetail === "function") showProfDetail(prof.dataset.prof);
+      if (profClick(e) && typeof showProfDetail === "function") showProfDetail(prof.dataset.prof);
       return;
     }
 

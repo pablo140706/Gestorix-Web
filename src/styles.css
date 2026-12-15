@@ -764,6 +764,21 @@ select.st[data-st="reprobada"] { background-color: var(--bg-repr); color: var(--
   opacity: 0.8;
   line-height: 1.25;
 }
+.sched-prof {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: inherit;
+  opacity: 0.92;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
+  text-underline-offset: 2px;
+}
+.sched-prof:hover { opacity: 1; text-decoration-color: currentColor; }
 .sched-conflict {
   background: var(--bg-repr) !important;
   outline: 2px solid var(--c-repr);
@@ -814,6 +829,9 @@ select.st[data-st="reprobada"] { background-color: var(--bg-repr); color: var(--
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.sched-split .sched-prof {
+  font-size: 9.5px;
 }
 .sched-split .cupo-tag {
   font-size: 9px;

@@ -193,7 +193,7 @@ function renderProfs() {
   profsBody.innerHTML = rows.map((r) => `
     <tr>
       <td>
-        <div class="pname"><a href="#" class="prof-link" data-prof="${esc(r.name)}">${esc(r.name)}</a>${turnoBadges(r.grupos)}${carreraBadges(r.name)}</div>
+        <div class="pname"><a href="${esc(profHref(r.name))}" class="prof-link" data-prof="${esc(r.name)}">${esc(r.name)}</a>${turnoBadges(r.grupos)}${carreraBadges(r.name)}</div>
         ${matsCellHTML(r.name)}
       </td>
       <td>${metricCell(r.calidad, "cal")}</td>
@@ -202,7 +202,7 @@ function renderProfs() {
     </tr>`).join("");
 
   profsBody.querySelectorAll(".prof-link").forEach((a) => {
-    a.onclick = (e) => { e.preventDefault(); showProfDetail(a.dataset.prof); };
+    a.onclick = (e) => { if (profClick(e)) showProfDetail(a.dataset.prof); };
   });
 }
 

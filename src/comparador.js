@@ -72,7 +72,7 @@ function abrirComparador(s, i) {
         return `
         <article class="cmp-card${esMejor ? " mejor" : ""}">
           ${esMejor ? `<span class="cmp-mejor-chip">mejor calificado</span>` : ""}
-          <a href="#" class="cmp-nom prof-link" data-prof="${esc(f.nombre)}">${esc(nombreProf(f.nombre))}</a>
+          <a href="${esc(profHref(f.nombre))}" class="cmp-nom prof-link" data-prof="${esc(f.nombre)}">${esc(nombreProf(f.nombre))}</a>
           <div class="cmp-metricas">
             <div class="cmp-metrica"><span>Calidad</span>${metricCell(f.m.calidad, "cal")}</div>
             <div class="cmp-metrica"><span title="Lo recomiendan">Recom.</span>${metricCell(f.m.recomiendan, "rec")}</div>
@@ -92,7 +92,7 @@ function abrirComparador(s, i) {
     </div>`;
 
   cmpBody.querySelectorAll(".prof-link").forEach((a) => {
-    a.onclick = (e) => { e.preventDefault(); cerrarModal(cmpEl); showProfDetail(a.dataset.prof); };
+    a.onclick = (e) => { if (profClick(e, () => cerrarModal(cmpEl))) showProfDetail(a.dataset.prof); };
   });
 
   abrirModal(cmpEl);
@@ -120,13 +120,13 @@ function abrirGrupo(codigo) {
       ${ofertas.map((o) => `
         <div class="hist-item">
           <b>${esc(titleCase(o.materia))}</b>
-          <span class="hist-prof"><a href="#" class="prof-link" data-prof="${esc(o.profesor)}">${esc(nombreProf(o.profesor))}</a></span>
+          <span class="hist-prof"><a href="${esc(profHref(o.profesor))}" class="prof-link" data-prof="${esc(o.profesor)}">${esc(nombreProf(o.profesor))}</a></span>
           <span class="hist-meta">Ed. ${esc(String(o.edificio || "—"))} · Salón ${esc(String(o.salon || "—"))} ${cupoBadge(o.grupo, o.materia)}</span>
         </div>`).join("")}
     </div>`;
 
   cmpBody.querySelectorAll(".prof-link").forEach((a) => {
-    a.onclick = (e) => { e.preventDefault(); cerrarModal(cmpEl); showProfDetail(a.dataset.prof); };
+    a.onclick = (e) => { if (profClick(e, () => cerrarModal(cmpEl))) showProfDetail(a.dataset.prof); };
   });
 
   abrirModal(cmpEl);

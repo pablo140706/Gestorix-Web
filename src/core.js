@@ -681,3 +681,15 @@ function teacherMaterias(name) {
   return [...mats.values()].sort((a, b) => (b.active - a.active) || a.mat.localeCompare(b.mat));
 }
 
+// URL real para enlaces a ficha de maestro (soporta clic con rueda / Ctrl+clic en nueva pestaña)
+function profHref(nombre) {
+  return (typeof hrefMaestro === "function" ? hrefMaestro(nombre) : null) || "#";
+}
+
+function profClick(e, onBefore) {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return false;
+  e.preventDefault();
+  if (onBefore) onBefore();
+  return true;
+}
+

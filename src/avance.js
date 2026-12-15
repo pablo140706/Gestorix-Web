@@ -310,7 +310,7 @@ function renderDrop(drop, s, i) {
         return `
         <div class="tcard">
           <div class="tcard-main">
-            <div class="tcard-name"><a href="#" class="prof-link" data-prof="${esc(e.profesor)}">${esc(e.profesor)}</a> ${turnoChip}${e.carrera !== CARRERA ? ` <span class="eq-tag" title="Materia equivalente de ${esc(e.carrera)} (${esc(e.clave)}): cuenta como tu ${esc(PLAN[s].materias[i][0])}">Equivalente · ${esc(e.carrera)}</span>` : ""}</div>
+            <div class="tcard-name"><a href="${esc(profHref(e.profesor))}" class="prof-link" data-prof="${esc(e.profesor)}">${esc(e.profesor)}</a> ${turnoChip}${e.carrera !== CARRERA ? ` <span class="eq-tag" title="Materia equivalente de ${esc(e.carrera)} (${esc(e.clave)}): cuenta como tu ${esc(PLAN[s].materias[i][0])}">Equivalente · ${esc(e.carrera)}</span>` : ""}</div>
             <div class="tcard-grupo">${esc(e.grupo)} · Ed. ${esc(e.edificio)} · Salón ${esc(e.salon)}${rama ? ` · <b>${esc(titleCase(rama))}</b>` : ""} ${cupoBadge(e.grupo, e.materia)}</div>
             <div class="tcard-sesiones">${esc(sesionesText(e.sesiones))}</div>
             ${miniMetrics(m)}
@@ -323,7 +323,7 @@ function renderDrop(drop, s, i) {
     </div>`;
 
   drop.querySelectorAll(".prof-link").forEach((a) => {
-    a.onclick = (e) => { e.preventDefault(); showProfDetail(a.dataset.prof); };
+    a.onclick = (e) => { if (profClick(e)) showProfDetail(a.dataset.prof); };
   });
 
   drop.querySelector(".cmpBtn")?.addEventListener("click", () => abrirComparador(s, i));
