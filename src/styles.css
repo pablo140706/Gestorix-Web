@@ -106,8 +106,9 @@ body {
   padding: clamp(14px, 3vw, 40px);
 }
 .wrap { max-width: 1040px; margin: 0 auto; }
-/* En /horario aprovechamos más ancho en escritorio para la rejilla semanal y celdas divididas */
+/* En /horario y /optativas aprovechamos más ancho en escritorio */
 .wrap:has(#pane-horario.active) { max-width: 1320px; }
+.wrap:has(#pane-optativas.active) { max-width: 1280px; }
 
 /* ========== HERO ========== */
 header.hero { margin-bottom: 18px; }
@@ -394,69 +395,147 @@ select.st[data-st="reprobada"] { background-color: var(--bg-repr); color: var(--
 .pane-sub { color: var(--ink-soft); font-size: 13.5px; margin-bottom: 18px; max-width: 70ch; }
 
 .opt-resumen {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
   background: var(--card); border: 1px solid var(--line); border-radius: 12px;
-  padding: 14px 18px; margin-bottom: 18px;
+  padding: 12px 16px; margin-bottom: 12px;
 }
 .opt-resumen.empty { color: var(--ink-soft); font-size: 13.5px; }
 .opt-count {
   font-family: var(--display); font-weight: 700; font-size: 14px; color: var(--accent);
 }
-.opt-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt-pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .opt-pill {
   background: var(--bg-apro); color: var(--c-apro);
   font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
 }
+.opt-pill.hor { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
 .opt-pill b { font-family: var(--display); font-size: 11px; margin-right: 4px; }
+.opt-alerta { margin: -4px 0 12px !important; font-size: 13px; }
 
-.rutas-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+/* Buscador y filtros de optativas */
+.opt-tools {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  padding: 8px 12px; margin-bottom: 14px;
+}
+.opt-search {
+  flex: 1 1 260px; min-width: 0; border: 1.5px solid var(--line); background: var(--surface);
+  border-radius: 8px; padding: 7px 11px; font-family: var(--body); font-size: 13.5px; color: var(--ink);
+}
+.opt-search:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+.opt-filtros { display: flex; flex-wrap: wrap; gap: 6px; }
+.opt-fbtn {
+  border: 1.5px solid var(--line); background: var(--surface); color: var(--ink-soft);
+  font-family: var(--display); font-weight: 600; font-size: 12px;
+  padding: 5px 11px; border-radius: 999px; cursor: pointer;
+}
+.opt-fbtn:hover { border-color: var(--accent); color: var(--accent); }
+.opt-fbtn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.opt-vis { margin-left: auto; font-family: var(--display); font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+
+/* 2 columnas en escritorio para aprovechar espacio sin apilar 14 tarjetas */
+.rutas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(460px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
 
 .ruta {
   background: var(--card); border: 1.5px solid var(--line); border-radius: 12px;
-  padding: 12px 16px; transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+  padding: 13px 15px; transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
 }
 .ruta.elegida {
   border-color: var(--accent); background: linear-gradient(180deg, var(--surface) 0%, var(--card) 100%);
   box-shadow: 0 2px 14px rgba(74, 78, 224, 0.08);
 }
 
-.ruta-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.ruta-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
 .ruta-badge {
   display: inline-flex; align-items: center; justify-content: center;
-  min-width: 38px; height: 32px; padding: 0 10px;
+  min-width: 36px; height: 30px; padding: 0 9px;
   background: var(--accent); color: #fff; border-radius: 8px;
-  font-family: var(--display); font-weight: 700; font-size: 12.5px; letter-spacing: 0.02em;
+  font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: 0.02em;
 }
 .ruta.elegida .ruta-badge { background: var(--c-apro); }
-.ruta-name { font-family: var(--display); font-weight: 700; font-size: 15px; flex: 1; }
+.ruta-name { font-family: var(--display); font-weight: 700; font-size: 14.5px; flex: 1; min-width: 0; }
 .ruta-chip {
-  background: var(--bg-apro); color: var(--c-apro);
-  font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+  background: var(--bg-apro); color: var(--c-apro); flex-shrink: 0;
+  font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
   text-transform: uppercase; letter-spacing: 0.04em;
 }
 
-.ruta-pasos { display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; gap: 10px; }
+.ruta-pasos { display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; gap: 8px; }
+.ruta-pasos.unico { grid-template-columns: 1fr; }
 .ruta-paso {
-  border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px;
-  background: var(--surface); min-width: 0;
+  border: 1.5px solid var(--line); border-radius: 10px; padding: 9px 11px;
+  background: var(--surface); min-width: 0; display: flex; flex-direction: column; gap: 4px;
 }
 .ruta-paso.active { border-color: var(--c-apro); background: var(--bg-apro); }
+.ruta-paso-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
 .ruta-paso-tag {
   font-family: var(--display); font-size: 10.5px; font-weight: 700;
-  color: var(--ink-soft); letter-spacing: 0.06em; margin-bottom: 4px;
+  color: var(--ink-soft); letter-spacing: 0.05em;
 }
 .ruta-paso.active .ruta-paso-tag { color: var(--c-apro); }
-.ruta-paso-name { font-weight: 600; font-size: 13.5px; line-height: 1.3; margin-bottom: 2px; }
-.ruta-paso-en { font-size: 11.5px; color: var(--ink-soft); font-style: italic; }
+.opt-of {
+  font-family: var(--display); font-size: 10px; font-weight: 700;
+  padding: 1px 6px; border-radius: 999px; white-space: nowrap;
+}
+.opt-of.ok { background: color-mix(in srgb, var(--accent) 13%, transparent); color: var(--accent); }
+.opt-of.vacia { background: var(--bg-pend); color: var(--ink-soft); }
+.ruta-paso-name { font-weight: 600; font-size: 13px; line-height: 1.3; }
+.ruta-paso-en { font-size: 11px; color: var(--ink-soft); font-style: italic; line-height: 1.25; }
+.opt-st {
+  align-self: flex-start; font-family: var(--display); font-size: 10.5px; font-weight: 700;
+  padding: 2px 7px; border-radius: 6px;
+}
+.opt-st.apro, .opt-st.eleg { background: var(--bg-apro); color: var(--c-apro); }
+.opt-st.hor { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+.opt-st.repr { background: var(--bg-repr); color: var(--c-repr); }
+.paso-acc { display: flex; flex-wrap: wrap; gap: 5px; margin-top: auto; padding-top: 4px; align-items: center; }
+.opt-btn {
+  font-family: var(--display); font-size: 11px; font-weight: 600; cursor: pointer;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink);
+  border-radius: 7px; padding: 3px 8px;
+}
+.opt-btn:hover { border-color: var(--accent); color: var(--accent); }
+.opt-btn.elegir:hover { border-color: var(--c-apro); color: var(--c-apro); }
+.opt-btn.quitar:hover { border-color: var(--c-repr); color: var(--c-repr); }
+.opt-btn.grupos.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.opt-lleno { font-size: 10.5px; color: var(--ink-soft); font-weight: 600; }
+
+/* Grupos reales de SAES desplegados dentro de la tarjeta */
+.opt-grupos {
+  margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 10px;
+}
+.opt-grupos-head {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap;
+  font-size: 12px; color: var(--ink-soft); margin-bottom: 8px;
+}
+.opt-grupos-head b { color: var(--ink); font-family: var(--display); }
+.opt-grupos-list { display: flex; flex-direction: column; gap: 6px; }
+.opt-gcard {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--surface);
+}
+.opt-gmain { min-width: 0; flex: 1; }
+.opt-gprof { font-size: 12.5px; font-weight: 700; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.opt-gmeta { font-size: 11.5px; color: var(--ink-soft); margin-top: 2px; }
+.opt-gses { font-family: var(--display); font-size: 11px; font-weight: 600; color: var(--ink); margin-top: 2px; }
+.opt-gcard .addBtn { flex-shrink: 0; }
+
 .ruta-flecha {
   display: flex; align-items: center; justify-content: center;
-  font-family: var(--display); font-weight: 700; font-size: 22px; color: var(--ink-soft);
+  font-family: var(--display); font-weight: 700; font-size: 18px; color: var(--ink-soft);
 }
 .ruta.elegida .ruta-flecha { color: var(--c-apro); }
 
 @media (max-width: 620px) {
+  .rutas-grid { grid-template-columns: 1fr; }
   .ruta-pasos { grid-template-columns: 1fr; }
   .ruta-flecha { transform: rotate(90deg); }
+  .opt-gcard { flex-direction: column; align-items: stretch; }
 }
 
 /* P17: Modo Manual / Automático */
