@@ -179,11 +179,6 @@
             <button class="turno-btn" data-turno="M">☀️ Matutino</button>
             <button class="turno-btn" data-turno="V">🌙 Vespertino</button>
           </div>
-          <div class="turno-filter" id="estadoFilter" role="group" aria-label="Filtrar por estado">
-            <button class="turno-btn active" data-estado="todos">Todos</button>
-            <button class="turno-btn" data-estado="activo">✓ Activo</button>
-            <button class="turno-btn" data-estado="inactivo">Inactivo</button>
-          </div>
           <label class="sort-wrap">Materias:
             <select id="matsProf" aria-label="Filtrar por materia">
               <option value="">Todas</option>
@@ -194,6 +189,13 @@
               <optgroup label="Maestro">
                 <option value="name|asc">Nombre A→Z</option>
                 <option value="name|desc">Nombre Z→A</option>
+              </optgroup>
+              <optgroup label="Estado">
+                <option value="estado|activo">Activo (este periodo)</option>
+                <option value="estado|inactivo">Inactivo (periodos pasados)</option>
+                <option value="imparte|desc">Más materias activas</option>
+                <option value="imparte|asc">Menos materias activas</option>
+                <option value="yano|desc">Más materias inactivas</option>
               </optgroup>
               <optgroup label="Calidad">
                 <option value="calidad|desc">Calidad — Mayor a menor</option>
@@ -206,11 +208,6 @@
               <optgroup label="Dificultad">
                 <option value="dificultad|asc">Dificultad — Menor a mayor</option>
                 <option value="dificultad|desc">Dificultad — Mayor a menor</option>
-              </optgroup>
-              <optgroup label="Estado y materias">
-                <option value="imparte|desc">Más materias activas</option>
-                <option value="imparte|asc">Menos materias activas</option>
-                <option value="yano|desc">Más materias inactivas</option>
               </optgroup>
               <optgroup label="Otros criterios">
                 <option value="grupo|asc">Grupo A→Z</option>

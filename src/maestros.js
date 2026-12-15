@@ -3,8 +3,11 @@
 // ============================================================
 let profSort = { key: "name", dir: "asc" };
 let profTurno = "ambos";    // P16: ambos | M | V
-let profEstado = "todos";   // todos | activo | inactivo
 let profMateria = "";       // "" (todas) | norm(nombre de materia)
+
+function estadoDeOrden() {
+  return profSort.key === "estado" ? profSort.dir : "todos"; // todos | activo | inactivo
+}
 
 // Las materias de un maestro se marcan verde (activo) o rojo (inactivo), y se
 // puede filtrar y ordenar por eso. Sale de la base (MATS_DE_PROF en core.js).
@@ -14,22 +17,57 @@ function matTitulo(x) {
     : `Inactivo este periodo: último registro en ${x.periodo || "un periodo pasado"}`;
 }
 
-// Materias de un maestro visibles con el filtro de estado actual
+// Materias de un maestro visibles con el filtro actual ("Ordenar por: Activo / Inactivo")
 function matsVisibles(name) {
   const mats = teacherMaterias(name);
-  if (profEstado === "activo") return mats.filter((x) => x.active);
-  if (profEstado === "inactivo") return mats.filter((x) => !x.active);
+  const est = estadoDeOrden();
+  if (est === "activo") return mats.filter((x) => x.active);
+  if (est === "inactivo") return mats.filter((x) => !x.active);
   return mats;
+}
+
+// Nombre legible para el selector "Materias: Todas" usando los nombres oficiales con acentos
+function nombreBonitoMateria(raw, bonitos) {
+  const k = norm(raw);
+  if (bonitos.has(k)) return bonitos.get(k);
+  if (raw.includes("|")) {
+    const [rama, en] = raw.split("|").map((s) => s.trim());
+    const hit = bonitos.get(norm(en));
+    return hit ? `${titleCase(rama)} · ${hit}` : `${titleCase(rama)} · ${titleCase(en)}`;
+  }
+  return titleCase(raw);
 }
 
 let matsPoblado = false;
 function poblarMateriasSelect() {
   if (matsPoblado || !matsProfEl) return;
+  const bonitos = new Map();
+  if (typeof PLANES !== "undefined") {
+    Object.values(PLANES).forEach((p) => {
+      (p.materias || []).forEach((m) => {
+        if (m.nom) bonitos.set(norm(m.nom), m.nom);
+        if (m.saes) bonitos.set(norm(m.saes), m.nom || titleCase(m.saes));
+      });
+      (p.optativas || []).forEach((o) => {
+        if (o.nom) bonitos.set(norm(o.nom), o.nom);
+        if (o.saes) bonitos.set(norm(o.saes), o.nom || titleCase(o.saes));
+      });
+    });
+  }
+  if (typeof ESPECIALIZACIONES !== "undefined") {
+    ESPECIALIZACIONES.forEach((esp) => {
+      (esp.materias || []).forEach((m) => {
+        if (m.en) bonitos.set(norm(m.en), m.nombre);
+        bonitos.set(norm(`${esp.nombre} ${m.en}`), `${esp.nombre} · ${m.nombre}`);
+      });
+    });
+  }
+
   const unicas = new Map();
   teachersActuales().forEach((t) => {
     teacherMaterias(t.name).forEach((x) => {
       const k = norm(x.mat);
-      if (k && !unicas.has(k)) unicas.set(k, titleCase(x.mat));
+      if (k && !unicas.has(k)) unicas.set(k, nombreBonitoMateria(x.mat, bonitos));
     });
   });
   const opts = [...unicas.entries()]
@@ -85,9 +123,10 @@ function renderProfs() {
     };
   });
 
-  // Filtrar por estado (Activo / Inactivo) y por materia elegida en "Materias: Todas"
-  if (profEstado === "activo") rows = rows.filter((r) => r._imparte > 0);
-  if (profEstado === "inactivo") rows = rows.filter((r) => r._yano > 0);
+  // Filtrar por estado seleccionado en "Ordenar por" (Activo / Inactivo) y por materia elegida
+  const est = estadoDeOrden();
+  if (est === "activo") rows = rows.filter((r) => r._imparte > 0);
+  if (est === "inactivo") rows = rows.filter((r) => r._yano > 0);
   if (profMateria) {
     rows = rows.filter((r) => matsVisibles(r.name).some((x) => norm(x.mat) === profMateria));
   }
@@ -107,17 +146,17 @@ function renderProfs() {
   const txt = document.getElementById("profCountTxt");
   if (txt) {
     txt.textContent =
-      profEstado === "activo" ? "maestros activos este periodo"
-      : profEstado === "inactivo" ? "maestros con materias inactivas"
+      est === "activo" ? "maestros activos este periodo"
+      : est === "inactivo" ? "maestros con materias inactivas"
       : q || profMateria || profTurno !== "ambos" ? "maestros que encajan" : "maestros en total";
   }
 
   const { key, dir } = profSort;
   rows.sort((a, b) => {
-    // Texto (alfabético): name, grupo, materia
-    if (key === "name" || key === "grupo" || key === "materia") {
-      const fld = key === "name" ? "name" : (key === "grupo" ? "_grupo" : "_materia");
-      return dir === "asc" ? a[fld].localeCompare(b[fld]) : b[fld].localeCompare(a[fld]);
+    // Texto (alfabético): name, estado (activo/inactivo), grupo, materia
+    if (key === "name" || key === "estado" || key === "grupo" || key === "materia") {
+      const fld = (key === "name" || key === "estado") ? "name" : (key === "grupo" ? "_grupo" : "_materia");
+      return (key === "name" && dir === "desc") ? b[fld].localeCompare(a[fld]) : a[fld].localeCompare(b[fld]);
     }
     // Semestre (numérico simple)
     if (key === "semestre") {
@@ -143,7 +182,7 @@ function renderProfs() {
     // marques tu primera materia en rojo, y eso hay que explicarlo.
     const motivo = q || profMateria || profTurno !== "ambos"
       ? `Ningún maestro encaja con los filtros seleccionados.`
-      : profEstado === "inactivo"
+      : est === "inactivo"
       ? `Ningún maestro tiene materias inactivas.`
       : `No hay maestros para mostrar.`;
     profsBody.innerHTML = `<tr><td colspan="${PROF_COLS.length}">
@@ -471,16 +510,6 @@ document.getElementById("turnoFilter").addEventListener("click", (e) => {
   if (!btn) return;
   profTurno = btn.dataset.turno;
   document.querySelectorAll("#turnoFilter .turno-btn").forEach((b) =>
-    b.classList.toggle("active", b === btn));
-  renderProfs();
-});
-
-// Filtro por estado (Todos / Activo / Inactivo)
-document.getElementById("estadoFilter")?.addEventListener("click", (e) => {
-  const btn = e.target.closest(".turno-btn");
-  if (!btn) return;
-  profEstado = btn.dataset.estado;
-  document.querySelectorAll("#estadoFilter .turno-btn").forEach((b) =>
     b.classList.toggle("active", b === btn));
   renderProfs();
 });
