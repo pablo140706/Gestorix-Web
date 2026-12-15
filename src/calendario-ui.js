@@ -139,10 +139,6 @@ renderCalFranja();
 // ============================================================
 //  PESTAÑA · CALENDARIO
 // ============================================================
-// Misma rejilla de meses que el PDF del IPN, pero generada desde los datos de api/calendario.php.
-// Cuando un día cae en varias cosas a la vez, el relleno es el del tipo más
-// importante y el resto se ve en el tooltip.
-
 const CAL_TIPOS = {
   reinscripcion:   { lbl: "Inscripción y reinscripción", cls: "t-reins" },
   inicio:          { lbl: "Inicio del periodo escolar", cls: "t-inicio" },
@@ -163,9 +159,62 @@ const CAL_ORDEN = ["fin", "inicio", "reinscripcion", "ets", "inscripcion_ets", "
                    "ordinaria", "politecnico", "limite_saberes", "descanso", "sindical",
                    "vacaciones", "planeacion"];
 
+const calEstado = { vista: "proximos", tipoFiltro: "" };
+
+function calRangoTxt(iniIso, finIso) {
+  const a = calFecha(iniIso), b = calFecha(finIso);
+  if (iniIso === finIso) return calCorta(a);
+  if (a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth()) {
+    return `${a.getDate()}–${b.getDate()} ${CAL_MESES[a.getMonth()]}`;
+  }
+  return `${calCorta(a)} – ${calCorta(b)}`;
+}
+
+function renderCalProximos(hoy) {
+  const box = document.getElementById("calProximos");
+  if (!box || !CAL_HAY) return;
+
+  const prox = CALENDARIO.eventos
+    .filter((e) => CAL_TIPOS[e.tipo] && calFecha(e.fin) >= hoy)
+    .sort((a, b) => a.ini.localeCompare(b.ini) || a.fin.localeCompare(b.fin))
+    .slice(0, 6);
+
+  if (!prox.length) { box.innerHTML = ""; return; }
+
+  box.innerHTML = `
+    <div class="ag-cab">
+      <h3 class="pd-section">Próximas fechas oficiales del IPN</h3>
+      ${calEstado.tipoFiltro ? `<button type="button" class="cal-reset" data-cal-tipo="">Mostrar todo</button>` : ""}
+    </div>
+    <ul class="cal-prox-lista">
+      ${prox.map((e) => {
+        const info = CAL_TIPOS[e.tipo];
+        const ini = calFecha(e.ini), fin = calFecha(e.fin);
+        const enCurso = hoy >= ini && hoy <= fin;
+        const faltan = calDias(hoy, ini);
+        const badge = enCurso ? "En curso" : (faltan === 0 ? "Hoy" : `En ${calDiasTxt(faltan)}`);
+        const active = calEstado.tipoFiltro === e.tipo ? " on" : "";
+        return `
+          <li>
+            <button type="button" class="cal-prox-item${active}" data-cal-tipo="${esc(e.tipo)}" title="Clic para resaltar estos días en el calendario">
+              <span class="cd ${info.cls}"></span>
+              <span class="cal-prox-fecha">${esc(calRangoTxt(e.ini, e.fin))}</span>
+              <span class="cal-prox-lbl">${esc(info.lbl)}</span>
+              ${e.periodo ? `<span class="cal-prox-per">${esc(e.periodo)}</span>` : ""}
+              <span class="cal-prox-cuando${enCurso || faltan === 0 ? " ya" : ""}">${esc(badge)}</span>
+            </button>
+          </li>`;
+      }).join("")}
+    </ul>`;
+}
+
 function calMesHtml(anio, mes, hoy) {
   const primero = new Date(anio, mes, 1);
   const dias = new Date(anio, mes + 1, 0).getDate();
+  const esActual = anio === hoy.getFullYear() && mes === hoy.getMonth();
+  const esPasado = anio < hoy.getFullYear() || (anio === hoy.getFullYear() && mes < hoy.getMonth());
+  const filtro = calEstado.tipoFiltro;
+
   let celdas = "";
   for (let i = 0; i < primero.getDay(); i++) celdas += `<span class="cd vacia"></span>`;
   for (let d = 1; d <= dias; d++) {
@@ -175,25 +224,47 @@ function calMesHtml(anio, mes, hoy) {
     const gana = CAL_ORDEN.find((t) => tipos.includes(t));
     // Recordatorios del usuario (agenda.js): un puntito, gris si ya pasó.
     const recs = typeof recordatoriosDel === "function" ? recordatoriosDel(iso) : [];
-    const cls = ["cd", gana ? CAL_TIPOS[gana].cls : "", f.getTime() === hoy.getTime() ? "cd-hoy" : "",
-                 recs.length ? (f < hoy ? "cd-rec pasado" : "cd-rec") : ""]
-      .filter(Boolean).join(" ");
+    const coincideFiltro = filtro ? tipos.includes(filtro) : true;
+    const cls = [
+      "cd",
+      gana ? CAL_TIPOS[gana].cls : "",
+      f.getTime() === hoy.getTime() ? "cd-hoy" : "",
+      recs.length ? (f < hoy ? "cd-rec pasado" : "cd-rec") : "",
+      filtro ? (coincideFiltro ? "cd-hit" : "cd-dim") : "",
+    ].filter(Boolean).join(" ");
     const lineas = tipos.map((t) => CAL_TIPOS[t].lbl)
       .concat(recs.map((r) => "📌 " + (r.hora ? r.hora + " " : "") + r.titulo));
     const titulo = lineas.length ? ` title="${esc(lineas.join(" · "))}"` : "";
     // data-fecha: al tocar el día se abre la agenda (agenda.js)
     celdas += `<span class="${cls}" data-fecha="${iso}"${titulo}>${d}</span>`;
   }
-  return `<div class="cal-mes">
-      <div class="cal-mes-tit">${CAL_MESES[mes]} <span>${anio}</span></div>
+  return `<div class="cal-mes${esActual ? " actual" : ""}${esPasado ? " pasado" : ""}">
+      <div class="cal-mes-tit">${CAL_MESES[mes]} <span>${anio}</span>${esActual ? ` <small class="cal-mes-hoy">Hoy</small>` : ""}</div>
       <div class="cal-dow">${["D", "L", "M", "M", "J", "V", "S"].map((x) => `<span>${x}</span>`).join("")}</div>
       <div class="cal-dias">${celdas}</div>
     </div>`;
 }
 
+function rangoMesesParaVista(hoy, desdeMin, hastaMax) {
+  if (calEstado.vista === "proximos") {
+    const inicioMesActual = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+    if (inicioMesActual <= hastaMax) {
+      return { desde: inicioMesActual > desdeMin ? inicioMesActual : desdeMin, hasta: hastaMax };
+    }
+  }
+  const per = CALENDARIO.periodos.find((p) => p.id === calEstado.vista);
+  if (per) {
+    const ini = calFecha(per.reinsIni || per.inicio);
+    const fin = per.fin ? calFecha(per.fin) : calFecha(per.inicio);
+    return { desde: ini, hasta: fin };
+  }
+  return { desde: desdeMin, hasta: hastaMax };
+}
+
 function renderCalendario() {
   const sub = document.getElementById("calSub");
   const wPer = document.getElementById("calPeriodos");
+  const wTools = document.getElementById("calTools");
   const wMes = document.getElementById("calMeses");
   const wLey = document.getElementById("calLeyenda");
   if (!wMes) return;
@@ -205,35 +276,79 @@ function renderCalendario() {
   const hoy = calHoy();
   const actual = calPeriodoDe(hoy);
   if (sub) {
-    sub.innerHTML = `Calendario oficial del IPN, modalidad escolarizada, transcrito del PDF del IPN.`;
+    sub.innerHTML = `Calendario oficial del IPN (modalidad escolarizada). Toca cualquier día para ver sus eventos o agregar un recordatorio.`;
   }
+
+  renderCalProximos(hoy);
 
   wPer.innerHTML = CALENDARIO.periodos.map((p) => {
     const esActual = actual && actual.id === p.id;
     const pasado = p.fin && calFecha(p.fin) < hoy;
     const fila = (k, v) => `<div class="cp-row"><span>${k}</span><b>${v}</b></div>`;
     const rango = (a, b) => a ? (b && b !== a ? calCorta(calFecha(a)) + " – " + calCorta(calFecha(b)) : calCorta(calFecha(a))) : "—";
+    let progHTML = "";
+    if (esActual) {
+      const s = calSemana(p, hoy);
+      const pct = Math.max(4, Math.min(100, Math.round((s.n / s.total) * 100)));
+      const rest = Math.max(0, calDias(hoy, calFecha(p.fin)));
+      progHTML = `${fila("Semana", `${s.n} de ${s.total} · quedan ${calDiasTxt(rest)}`)}
+        <div class="cp-bar" aria-hidden="true"><span style="width:${pct}%"></span></div>`;
+    }
     return `<article class="cal-periodo${esActual ? " actual" : ""}${pasado ? " pasado" : ""}">
-        <header>${esc(p.id)}${esActual ? `<span class="cp-chip">en curso</span>` : ""}</header>
+        <header>${esc(p.id)}${esActual ? `<span class="cp-chip">en curso</span>` : pasado ? `<span class="cp-chip past">concluido</span>` : ""}</header>
         ${fila("Reinscripción", rango(p.reinsIni, p.reinsFin))}
         ${fila("Clases", rango(p.inicio, "") + (p.fin ? " – " + calCorta(calFecha(p.fin)) : " – ?"))}
-        ${esActual ? fila("Semana", calSemana(p, hoy).n + " de " + calSemana(p, hoy).total) : ""}
+        ${progHTML}
       </article>`;
   }).join("");
 
-  // De la primera a la última fecha que haya en el calendario
   const todas = CALENDARIO.eventos.flatMap((e) => [calFecha(e.ini), calFecha(e.fin)]);
-  const desde = new Date(Math.min(...todas)), hasta = new Date(Math.max(...todas));
-  let html = "", a = desde.getFullYear(), m = desde.getMonth();
+  const desdeMin = new Date(Math.min(...todas)), hastaMax = new Date(Math.max(...todas));
+  const { desde, hasta } = rangoMesesParaVista(hoy, desdeMin, hastaMax);
+
+  let html = "", nMeses = 0, a = desde.getFullYear(), m = desde.getMonth();
   while (a < hasta.getFullYear() || (a === hasta.getFullYear() && m <= hasta.getMonth())) {
     html += calMesHtml(a, m, hoy);
+    nMeses++;
     m++; if (m > 11) { m = 0; a++; }
   }
   wMes.innerHTML = html;
 
-  // Solo los tipos que de verdad aparecen
+  if (wTools) {
+    const botones = [
+      ["proximos", "Desde este mes"],
+      ["todos", "Todo el ciclo"],
+      ...CALENDARIO.periodos.map((p) => [p.id, `Periodo ${p.id}`]),
+    ];
+    wTools.innerHTML = `
+      <div class="cal-vistas" role="group" aria-label="Meses a mostrar">
+        ${botones.map(([id, lbl]) => `<button type="button" class="opt-fbtn${calEstado.vista === id ? " on" : ""}" data-cal-vista="${esc(id)}">${esc(lbl)}</button>`).join("")}
+      </div>
+      <span class="cal-tools-info">${nMeses} mes${nMeses === 1 ? "" : "es"}${calEstado.tipoFiltro ? ` · filtrando: <b>${esc(CAL_TIPOS[calEstado.tipoFiltro]?.lbl || "")}</b> <button type="button" class="cal-reset" data-cal-tipo="">✕</button>` : ""}</span>`;
+  }
+
+  // Leyenda interactiva: clic en un tipo para resaltarlo en todos los meses
   const usados = new Set(CALENDARIO.eventos.map((e) => e.tipo));
-  wLey.innerHTML = CAL_ORDEN.filter((t) => usados.has(t)).map((t) =>
-    `<span class="cl-item"><span class="cd ${CAL_TIPOS[t].cls}"></span>${esc(CAL_TIPOS[t].lbl)}</span>`
-  ).join("");
+  wLey.innerHTML = CAL_ORDEN.filter((t) => usados.has(t)).map((t) => {
+    const on = calEstado.tipoFiltro === t ? " on" : "";
+    return `<button type="button" class="cl-item${on}" data-cal-tipo="${esc(t)}" title="Clic para resaltar días de ${esc(CAL_TIPOS[t].lbl)}">
+      <span class="cd ${CAL_TIPOS[t].cls}"></span>${esc(CAL_TIPOS[t].lbl)}
+    </button>`;
+  }).join("");
 }
+
+// Delegación para filtros de vista y leyenda interactiva en #pane-calendario
+document.getElementById("pane-calendario")?.addEventListener("click", (e) => {
+  const vb = e.target.closest("[data-cal-vista]");
+  if (vb) {
+    calEstado.vista = vb.dataset.calVista;
+    renderCalendario();
+    return;
+  }
+  const tb = e.target.closest("[data-cal-tipo]");
+  if (tb) {
+    const t = tb.dataset.calTipo;
+    calEstado.tipoFiltro = (!t || calEstado.tipoFiltro === t) ? "" : t;
+    renderCalendario();
+  }
+});

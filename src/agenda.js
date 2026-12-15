@@ -40,7 +40,7 @@ function pintarAgenda() {
   const caja = document.getElementById("calAgenda");
   if (caja) {
     if (!USUARIO) {
-      caja.innerHTML = `<div class="ag-vacia">📌 <a href="#" data-ag="entrar">Entra a tu cuenta</a> para apuntar
+      caja.innerHTML = `<div class="ag-vacia">📌 <button type="button" class="linkbtn" data-ag="entrar">Entra a tu cuenta</button> para apuntar
         recordatorios (exámenes, entregas…) en el calendario. Solo los ves tú.</div>`;
     } else {
       const hoy = hoyIso();
@@ -88,11 +88,29 @@ function formRecordatorioHTML(r, fecha) {
     </form>`;
 }
 
-// Abre la ventana de un día (con sus recordatorios y uno nuevo) o la de editar uno.
+function eventosOficialesDiaHTML(iso) {
+  if (typeof calEventosDe !== "function" || typeof CAL_TIPOS === "undefined") return "";
+  const evs = calEventosDe(calFecha(iso)).filter((e) => CAL_TIPOS[e.tipo]);
+  if (!evs.length) return "";
+  return `<div class="ag-oficiales">
+    ${evs.map((e) => {
+      const info = CAL_TIPOS[e.tipo];
+      return `<div class="ag-of-item">
+        <span class="cd ${info.cls}"></span>
+        <span>${esc(info.lbl)}${e.periodo ? ` <small>(${esc(e.periodo)})</small>` : ""}</span>
+      </div>`;
+    }).join("")}
+  </div>`;
+}
+
+// Abre la ventana de un día (con eventos del IPN, sus recordatorios y uno nuevo) o la de editar uno.
 function abrirAgenda({ fecha, id } = {}) {
+  const diaInicial = id ? ((AGENDA || []).find((x) => x.id === Number(id))?.fecha || hoyIso()) : (fecha || hoyIso());
+  const ofHtml = eventosOficialesDiaHTML(diaInicial);
+
   if (!USUARIO) {
     agendaTitEl.textContent = fecha ? fechaLarga(fecha) : "Recordatorios";
-    agendaBodyEl.innerHTML = `<p class="cuenta-nota">Para apuntar recordatorios en el calendario necesitas una cuenta:
+    agendaBodyEl.innerHTML = `${ofHtml}<p class="cuenta-nota">Para apuntar recordatorios personales en el calendario necesitas una cuenta:
         así se guardan y los ves desde cualquier navegador. Solo los ves tú.</p>
       <button class="btn btn-primary" data-ag="entrar">Entrar o crear cuenta</button>`;
     abrirModal(agendaEl);
@@ -103,7 +121,7 @@ function abrirAgenda({ fecha, id } = {}) {
   agendaTitEl.textContent = r ? "Editar recordatorio" : fechaLarga(dia);
   const delDia = r ? [] : recordatoriosDel(dia);
   const pasado = dia < hoyIso();
-  agendaBodyEl.innerHTML = (delDia.length ? `
+  agendaBodyEl.innerHTML = ofHtml + (delDia.length ? `
       <ul class="ag-lista ag-dia">${delDia.map((x) => `
         <li><button class="ag-item${pasado ? " pasado" : ""}" data-ag="editar" data-id="${x.id}">
           <span class="ag-hora">${x.hora ? esc(x.hora) : "todo el día"}</span>
@@ -113,7 +131,7 @@ function abrirAgenda({ fecha, id } = {}) {
         </button></li>`).join("")}</ul>
       <h3 class="mat-sec">Agregar otro</h3>` : "") + formRecordatorioHTML(r, dia);
   abrirModal(agendaEl);
-  if (!delDia.length) agendaBodyEl.querySelector(r ? "[name=titulo]" : "[name=titulo]").focus();
+  if (!delDia.length) agendaBodyEl.querySelector("[name=titulo]")?.focus();
 }
 
 // ---------- eventos ----------
