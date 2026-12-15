@@ -117,34 +117,47 @@ function exportarHorarioJPG() {
       ctx.strokeStyle = "#e2e8f0"; ctx.strokeRect(cx, y, colDia, rowH);
       const items = state.horario.filter((h) => (h.sesiones || []).some((s) => s.dia === d && s.ini === b.ini));
       if (!items.length) return;
-      const h = items[0];
-      const col = colorOf.get(h.sid);
-      // fondo de la materia
-      ctx.fillStyle = col.bg; ctx.fillRect(cx + 3, y + 3, colDia - 6, rowH - 6);
-      ctx.strokeStyle = col.bd; ctx.lineWidth = 1.5; ctx.strokeRect(cx + 3, y + 3, colDia - 6, rowH - 6); ctx.lineWidth = 1;
-      // texto: 1.º MAESTRO (lo más importante), 2.º grupo·salón, 3.º materia
-      ctx.fillStyle = col.fg; ctx.textAlign = "left";
-      ctx.font = "700 12px 'Space Grotesk', Arial, sans-serif";
-      const lnsM = wrap(h.maestro || "", colDia - 20).slice(0, 2);
-      let ty = y + 15;
-      lnsM.forEach((ln) => { ctx.fillText(ln, cx + 10, ty); ty += 13; });
-      ctx.font = "700 10px Arial, sans-serif";
-      ctx.fillText(`${h.grupo || ""}${h.salon ? " · S." + h.salon : ""}`, cx + 10, ty + 2);
-      ctx.font = "500 9px Arial, sans-serif";
-      const lnsMat = wrap(shortMat(h.materia), colDia - 20);
-      ctx.fillText(lnsMat[0] || "", cx + 10, y + rowH - 22);
-      // cupo
-      const c = cupoDe(h.grupo, h.matReal || h.materia);
-      if (c) {
-        const tt = `${c.ins}/${c.cupo} inscritos`;
-        ctx.font = "700 9px Arial, sans-serif";
-        ctx.fillStyle = c.disp <= 0 ? "#b91c1c" : (c.disp <= 5 ? "#b45309" : "#15803d");
-        ctx.fillText(tt, cx + 10, y + rowH - 8);
-      }
-      if (items.length > 1) {
-        ctx.fillStyle = "#dc2626"; ctx.textAlign = "right";
-        ctx.font = "700 10px Arial, sans-serif";
-        ctx.fillText("⚠ choque", cx + colDia - 8, y + rowH - 8);
+      const drawItem = (h, bx, by, bw, bh, compact) => {
+        const col = colorOf.get(h.sid);
+        ctx.fillStyle = col.bg; ctx.fillRect(bx, by, bw, bh);
+        ctx.strokeStyle = col.bd; ctx.lineWidth = 1.5; ctx.strokeRect(bx, by, bw, bh); ctx.lineWidth = 1;
+        const padX = compact ? 5 : 10;
+        const maxW = bw - padX * 2;
+        ctx.save();
+        ctx.beginPath(); ctx.rect(bx + 1, by + 1, bw - 2, bh - 2); ctx.clip();
+        ctx.fillStyle = col.fg; ctx.textAlign = "left";
+        ctx.font = compact ? "700 9.5px 'Space Grotesk', Arial, sans-serif" : "700 12px 'Space Grotesk', Arial, sans-serif";
+        const lnsM = wrap(h.maestro || "", maxW).slice(0, compact ? 1 : 2);
+        let ty = by + (compact ? 11 : 12);
+        lnsM.forEach((ln) => { ctx.fillText(ln, bx + padX, ty); ty += compact ? 11 : 13; });
+        ctx.font = compact ? "700 8.5px Arial, sans-serif" : "700 10px Arial, sans-serif";
+        ctx.fillText(`${h.grupo || ""}${h.salon ? " · S." + h.salon : ""}`, bx + padX, ty + (compact ? 0 : 2));
+        ctx.font = compact ? "500 8px Arial, sans-serif" : "500 9px Arial, sans-serif";
+        const lnsMat = wrap(shortMat(h.materia), maxW);
+        ctx.fillText(lnsMat[0] || "", bx + padX, by + bh - (compact ? 16 : 19));
+        const c = cupoDe(h.grupo, h.matReal || h.materia);
+        if (c) {
+          const tt = compact ? `${c.ins}/${c.cupo}` : `${c.ins}/${c.cupo} inscritos`;
+          ctx.font = compact ? "700 8px Arial, sans-serif" : "700 9px Arial, sans-serif";
+          ctx.fillStyle = c.disp <= 0 ? "#b91c1c" : (c.disp <= 5 ? "#b45309" : "#15803d");
+          ctx.fillText(tt, bx + padX, by + bh - 6);
+        }
+        ctx.restore();
+      };
+      if (items.length === 1) {
+        drawItem(items[0], cx + 3, y + 3, colDia - 6, rowH - 6, false);
+      } else {
+        // Cubículo dividido en 2 columnas cuando hay traslape
+        ctx.fillStyle = "#fef2f2"; ctx.fillRect(cx + 2, y + 2, colDia - 4, rowH - 4);
+        ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 1.5; ctx.strokeRect(cx + 2, y + 2, colDia - 4, rowH - 4); ctx.lineWidth = 1;
+        ctx.fillStyle = "#b91c1c"; ctx.textAlign = "center";
+        ctx.font = "700 8.5px Arial, sans-serif";
+        ctx.fillText(`⚠ Traslape (${items.length})`, cx + colDia / 2, y + 10);
+        const topOff = 15;
+        const halfW = (colDia - 9) / 2;
+        items.slice(0, 2).forEach((h, hi) => {
+          drawItem(h, cx + 3 + hi * (halfW + 3), y + topOff, halfW, rowH - topOff - 3, true);
+        });
       }
     });
     y += rowH;

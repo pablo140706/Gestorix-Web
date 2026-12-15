@@ -431,18 +431,23 @@ function renderHorarioTable() {
       if (items.length === 0) {
         html += `<td class="sched-empty"></td>`;
       } else {
-        const inner = items
-          .map((h) => {
-            const c = colorOf.get(h.sid);
-            // data-idx: al tocarla sale el menú Cambiar / Mantener / Quitar
-            return `<div class="sched-cell" data-idx="${state.horario.indexOf(h)}" style="background:${c.bg};color:${c.fg};border-color:${c.bd}" title="${esc(h.materia)} · ${esc(h.maestro)} — toca para cambiar o quitar">
-              <div class="sched-mat">${esc(shortMat(h.materia))}</div>
-              <div class="sched-meta">${esc(h.grupo || "")}${h.salon ? " · S." + esc(h.salon) : ""}</div>
-              ${cupoBadge(h.grupo, h.matReal || h.materia)}
-            </div>`;
-          })
-          .join("");
-        html += `<td class="${conflict ? "sched-conflict" : ""}">${inner}</td>`;
+        const renderCell = (h) => {
+          const c = colorOf.get(h.sid);
+          // data-idx: al tocarla sale el menú Cambiar / Mantener / Quitar
+          return `<div class="sched-cell" data-idx="${state.horario.indexOf(h)}" style="background:${c.bg};color:${c.fg};border-color:${c.bd}" title="${esc(h.materia)} · ${esc(h.maestro)} — toca para cambiar o quitar">
+            <div class="sched-mat">${esc(shortMat(h.materia))}</div>
+            <div class="sched-meta">${esc(h.grupo || "")}${h.salon ? " · S." + esc(h.salon) : ""}</div>
+            ${cupoBadge(h.grupo, h.matReal || h.materia)}
+          </div>`;
+        };
+        const inner = items.map(renderCell).join("");
+        const body = conflict
+          ? `<div class="sched-split-wrap">
+              <div class="sched-split-bar" title="Traslape: ${items.length} materias en este horario">⚠ Traslape (${items.length})</div>
+              <div class="sched-split" data-n="${items.length}">${inner}</div>
+            </div>`
+          : inner;
+        html += `<td class="${conflict ? "sched-conflict" : ""}">${body}</td>`;
       }
     });
     html += `</tr>`;

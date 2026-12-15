@@ -236,9 +236,18 @@
 
     <!-- ===== PESTAÑA: GENERAR HORARIO ===== -->
     <section class="tabpane" id="pane-horario">
-      <div class="pane-head">
-        <h2 class="pane-title">Generar horario</h2>
-        <p class="pane-sub">Agrega materias desde <b>Mi avance</b> (botón Maestros) o con el automático. La carga va en UA: hasta la media sin trámite, máximo 9.</p>
+      <div class="horario-top">
+        <div class="pane-head">
+          <h2 class="pane-title">Generar horario</h2>
+          <p class="pane-sub">Agrega materias desde <b>Mi avance</b> (botón Maestros) o con el automático. La carga va en UA: hasta la media sin trámite, máximo 9.</p>
+        </div>
+
+        <div class="horario-actions">
+          <button id="exportJpgBtn" class="btn">📷 Exportar JPG</button>
+          <button id="exportXlsxBtn" class="btn">📊 Exportar XLSX</button>
+          <button id="compartirBtn" class="btn">🔗 Compartir enlace</button>
+          <button id="clearHorarioBtn" class="btn-danger">🗑 Borrar todo</button>
+        </div>
       </div>
 
       <div id="horarioAviso"></div>
@@ -271,13 +280,6 @@
         </details>
       </div>
       <div id="autoResult"></div>
-
-      <div class="horario-actions">
-        <button id="exportJpgBtn" class="btn">📷 Exportar JPG</button>
-        <button id="exportXlsxBtn" class="btn">📊 Exportar XLSX</button>
-        <button id="compartirBtn" class="btn">🔗 Compartir enlace</button>
-        <button id="clearHorarioBtn" class="btn-danger">🗑 Borrar todo el horario</button>
-      </div>
 
       <div id="horarioTable"></div>
 
