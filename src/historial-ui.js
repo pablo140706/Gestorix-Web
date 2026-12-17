@@ -93,24 +93,32 @@ function renderHistorial() {
     : cupoDe(o.grupo, o.materia);
 
   // lista de materias + rejilla (reutiliza la rejilla de la ficha del maestro)
+  const turnoLbl = turnoDeGrupo(grupo) === "V" ? "🌙 Vespertino" : "☀️ Matutino";
   const lista = ofertas.map((o) => {
     const c = cupoPeriodo(o);
+    const profHtml = o.profesor
+      ? `<a href="${esc(profHref(o.profesor))}" class="prof-link" data-prof="${esc(o.profesor)}">${esc(o.profesor)}</a>`
+      : "";
     return `
     <div class="hist-item">
       <b>${esc(titleCase(o.materia))}</b>
-      <span class="hist-prof">${esc(o.profesor || "")}</span>
+      <span class="hist-prof">${profHtml}</span>
       <span class="hist-meta">Ed. ${esc(String(o.edificio || "—"))} · Salón ${esc(String(o.salon || "—"))}${c ? " · " + cupoHistTag(c) : ""}</span>
     </div>`;
   }).join("");
 
   histGridEl.innerHTML = `
     <div class="hist-head-row">
-      <h3 class="pd-section">${esc(grupo)} · ${esc(periodo)} · ${ofertas.length} materias</h3>
+      <h3 class="pd-section">${esc(grupo)} · ${esc(periodo)} · ${ofertas.length} materias · ${turnoLbl}</h3>
     </div>
     ${renderProfSchedGrid(ofertas)}
     <h3 class="pd-section" style="margin-top:22px">Materias y profesores</h3>
     <div class="hist-list">${lista}</div>
   `;
+
+  histGridEl.querySelectorAll(".prof-link").forEach((a) => {
+    a.onclick = (e) => { if (profClick(e)) showProfDetail(a.dataset.prof); };
+  });
 }
 
 histPeriodoEl.addEventListener("change", renderHistorial);

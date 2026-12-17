@@ -16,7 +16,7 @@
 // La excepción son las fuentes de Google: esas sí van caché primero, porque
 // vienen con hash en la URL y no cambian nunca.
 
-const VERSION = "v23";
+const VERSION = "v24";
 const CACHE = "gestorix-" + VERSION;
 
 // El mínimo para pintar: los archivos de la app y los datos críticos de la
@@ -85,7 +85,11 @@ self.addEventListener("fetch", (e) => {
   // contesta con el index.html guardado: el enrutador del navegador pinta la
   // vista que toca (usuario, 2026-11-26).
   if (req.mode === "navigate") {
-    e.respondWith(fetch(req).catch(() => caches.match("index.html")));
+    e.respondWith(
+      fetch(req)
+        .then((r) => (r && r.status >= 500 ? caches.match("index.html").then((hit) => hit || r) : r))
+        .catch(() => caches.match("index.html"))
+    );
     return;
   }
 

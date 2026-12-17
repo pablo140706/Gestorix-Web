@@ -59,8 +59,8 @@ PLAN.forEach((blk, s) => {
   sec.dataset.sem = s;
   const total = blk.materias.reduce((a, m) => a + m[1], 0);
   sec.innerHTML = `
-    <div class="semhead">
-      <span class="semtitle">${blk.sem}</span>
+    <div class="semhead" role="button" tabindex="0" aria-expanded="true" title="Toca para contraer o expandir este semestre">
+      <span class="semtitle"><span class="semcaret" aria-hidden="true">▾</span> ${blk.sem}</span>
       <span class="semmeta">
         <span><b class="semOk">0</b>/${blk.materias.length} aprobadas</span>
         <span class="minibar"><i class="semFill"></i></span>
@@ -68,6 +68,15 @@ PLAN.forEach((blk, s) => {
       </span>
     </div>
     <div class="rows"></div>`;
+  const headEl = sec.querySelector(".semhead");
+  const toggleSem = () => {
+    const col = sec.classList.toggle("colapsado");
+    headEl.setAttribute("aria-expanded", String(!col));
+  };
+  headEl.addEventListener("click", toggleSem);
+  headEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleSem(); }
+  });
   const rowsEl = sec.querySelector(".rows");
 
   blk.materias.forEach(([name, cred], i) => {
@@ -525,6 +534,10 @@ function applyFilters() {
       if (show) visible++;
     });
     sec.classList.toggle("hidden", visible === 0);
+    if (q && visible > 0) {
+      sec.classList.remove("colapsado");
+      sec.querySelector(".semhead")?.setAttribute("aria-expanded", "true");
+    }
   });
 }
 searchEl.addEventListener("input", applyFilters);

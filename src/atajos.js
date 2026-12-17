@@ -15,8 +15,8 @@ function escribiendo(el) {
 
 function cerrarTodo() {
   cerrarPal();
-  cerrarModal(cmpEl);
-  cerrarModal(ayudaEl);
+  ["cmp", "ayuda", "materia", "agenda", "bienvenida", "situacion", "cuenta"]
+    .forEach((id) => cerrarModal(document.getElementById(id)));
 }
 
 document.getElementById("ayudaCerrar")?.addEventListener("click", () => cerrarModal(ayudaEl));

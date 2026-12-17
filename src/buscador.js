@@ -79,11 +79,19 @@ function palPuntua(texto, q) {
 
 function palBuscar(q) {
   if (!palIndice) palIndice = palConstruirIndice();
-  const n = norm(q).trim();
-  if (!n) return [];
+  const tokens = norm(q).trim().split(/\s+/).filter(Boolean);
+  if (!tokens.length) return [];
   return palIndice
-    .map((it) => ({ it, p: palPuntua(it.buscar, n) }))
-    .filter((x) => x.p >= 0)
+    .map((it) => {
+      let sum = 0;
+      for (const tok of tokens) {
+        const p = palPuntua(it.buscar, tok);
+        if (p < 0) return null;
+        sum += p;
+      }
+      return { it, p: sum };
+    })
+    .filter(Boolean)
     .sort((a, b) => a.p - b.p || a.it.titulo.length - b.it.titulo.length)
     .slice(0, 40)
     .map((x) => x.it);
@@ -151,14 +159,21 @@ function palAbrir(i) {
   if (it.tipo === "grupo") abrirGrupo(it.grupo);
 }
 
-// Lleva a Mi avance, hace scroll a la materia y la resalta un momento
+// Lleva a Mi avance, limpia filtros si la materia estaba oculta, la expande y resalta
 function irAMateria(id) {
   irAPestana("plan");
+  const el = document.querySelector(`.subject[data-id="${id}"]`);
+  if (el && el.classList.contains("hidden")) {
+    if (typeof filter !== "undefined" && filter !== "todas") filter = "todas";
+    if (typeof searchEl !== "undefined" && searchEl && searchEl.value) searchEl.value = "";
+    if (typeof render === "function") render();
+  }
+  el?.closest(".sem")?.classList.remove("colapsado");
   requestAnimationFrame(() => {
-    const el = document.querySelector(`.subject[data-id="${id}"]`);
-    if (!el) return;
-    el.scrollIntoView({ block: "center", behavior: "smooth" });
-    el.animate(
+    const target = document.querySelector(`.subject[data-id="${id}"]`);
+    if (!target) return;
+    target.scrollIntoView({ block: "center", behavior: "smooth" });
+    target.animate(
       [{ background: "var(--surface)" }, { background: "var(--bg-mid)" }, { background: "var(--surface)" }],
       { duration: 1400, easing: "ease-out" }
     );
